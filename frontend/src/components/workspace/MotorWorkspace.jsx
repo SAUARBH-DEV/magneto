@@ -1,0 +1,157 @@
+import { Calculator, Camera, QrCode } from 'lucide-react';
+import { computePowerToMassRatio, validatePowerMassInputs } from '../../utils/powerToMass';
+import { MotorIdentificationWorkflowPage } from './MotorIdentificationWorkflowPage';
+import { PowerToMassWorkflowPage } from './PowerToMassWorkflowPage';
+import { QrWorkflowPage } from './QrWorkflowPage';
+
+const WORKFLOW_TABS = [
+  {
+    id: 'qr',
+    step: '01',
+    title: 'QR Scanner & Passport',
+    shortLabel: 'QR Workflow',
+    subtitle: 'QR camera, upload, lookup & /analyze output',
+    icon: QrCode,
+  },
+  {
+    id: 'identification',
+    step: '02',
+    title: 'Motor Identification',
+    shortLabel: 'Image + Nameplate OCR',
+    subtitle: 'Motor photo, nameplate OCR & human review',
+    icon: Camera,
+  },
+  {
+    id: 'power_to_mass',
+    step: '03',
+    title: 'Manual Power-to-Mass',
+    shortLabel: 'Manual Screening',
+    subtitle: 'Rated kW & mass kg specific power fallback',
+    icon: Calculator,
+  },
+];
+
+/**
+ * Three-Workflow Motor Intelligence Workspace:
+ *  Provides segmented sub-navigation between three separate two-column workflow pages:
+ *   1. QR Scanner & Passport Extraction
+ *   2. Motor Identification (Image + Nameplate OCR & Review)
+ *   3. Manual Power-to-Mass Screening
+ *  Each workflow maintains consistent Left (Inputs & Controls) / Right (Outputs) alignment
+ *  while preserving shared App state across transitions.
+ */
+export function MotorWorkspace(props) {
+  const {
+    activeWorkflow = 'qr',
+    onChangeWorkflow,
+    activePassport,
+    ocrState,
+    powerInput,
+    massInput,
+  } = props;
+
+  const currentTab = WORKFLOW_TABS.find((t) => t.id === activeWorkflow) || WORKFLOW_TABS[0];
+  const currentIndex = WORKFLOW_TABS.findIndex((t) => t.id === currentTab.id);
+
+  const manualCheck = validatePowerMassInputs(powerInput, massInput);
+  const manualRatio = manualCheck.valid
+    ? computePowerToMassRatio(manualCheck.power, manualCheck.mass)
+    : null;
+
+  const getTabBadge = (tabId) => {
+    if (tabId === 'qr' && activePassport) return 'Loaded';
+    if (tabId === 'identification' && ocrState?.status === 'success') return 'OCR Ready';
+    if (tabId === 'power_to_mass' && manualRatio !== null) return `${manualRatio} W/kg`;
+    return null;
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Sub-Navigation Bar & Active Workflow Indicator */}
+      <section
+        aria-label="Motor Workspace Workflow Switcher"
+        className="rounded-xl border border-slate-800 bg-slate-900 p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              data-testid="active-workflow-indicator"
+              className="inline-flex items-center gap-1.5 rounded-md border border-orange-500/40 bg-orange-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-orange-300"
+            >
+              <span>
+                Workflow {currentIndex + 1} of {WORKFLOW_TABS.length}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{currentTab.title}</span>
+            </span>
+          </div>
+
+          <span className="font-mono text-[11px] text-slate-400">
+            Left: Inputs &amp; Screening · Right: Outputs &amp; Recycling Decision
+          </span>
+        </div>
+
+        <nav
+          data-testid="workspace-subnav"
+          aria-label="Motor Workspace Workflows"
+          className="grid gap-3 md:grid-cols-3"
+        >
+          {WORKFLOW_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = tab.id === currentTab.id;
+            const statusPill = getTabBadge(tab.id);
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`workflow-tab-${tab.id}`}
+                aria-current={isActive ? 'step' : undefined}
+                onClick={() => onChangeWorkflow?.(tab.id)}
+                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                  isActive
+                    ? 'border-orange-500/60 bg-orange-600/15 text-white shadow-xs'
+                    : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:bg-slate-950 hover:text-white'
+                }`}
+              >
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                    isActive
+                      ? 'border-orange-500/40 bg-orange-600 text-white'
+                      : 'border-slate-800 bg-slate-900 text-slate-400'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span
+                      className={`font-mono text-[10px] font-semibold uppercase ${
+                        isActive ? 'text-orange-300' : 'text-slate-500'
+                      }`}
+                    >
+                      Step {tab.step}
+                    </span>
+                    {statusPill && (
+                      <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-300">
+                        {statusPill}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 truncate text-sm font-bold">{tab.title}</div>
+                  <div className="mt-0.5 line-clamp-1 text-[11px] text-slate-400">{tab.subtitle}</div>
+                </div>
+              </button>
+            );
+          })}
+        </nav>
+      </section>
+
+      {/* Active Subpage View (strictly one separate two-column workflow active at a time) */}
+      {currentTab.id === 'qr' && <QrWorkflowPage {...props} />}
+      {currentTab.id === 'identification' && <MotorIdentificationWorkflowPage {...props} />}
+      {currentTab.id === 'power_to_mass' && <PowerToMassWorkflowPage {...props} />}
+    </div>
+  );
+}

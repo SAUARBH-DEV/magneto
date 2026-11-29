@@ -1,0 +1,95 @@
+# Python virtual environments and bytecode
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Node dependencies, build output, and caches
+node_modules/
+dist/
+build/
+.vite/
+.npm/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files and secrets (.env.example files stay tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# Downloaded model weights and OCR caches
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+*.weights
+*.ckpt
+.EasyOCR/
+.easyocr/
+**/.EasyOCR/
+**/.easyocr/
+
+# Local generated output and caches
+backend/runs/
+runs/
+output/
+outputs/
+logs/
+*.log
+tmp/
+temp/
+screenshots/
+scratch/
+scratch_*.py
+*_scratch.py
+*.tmp
+*.bak
+
+# Legacy local-only YOLO exploration scripts
+backend/test_detection.py
+backend/test_yolo.py
+
+# IDE and editor artifacts
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.code-workspace
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+
+# Keep required project assets if broader rules are added later
+!backend/dataset/raw/qr_codes/*.png
+!backend/test_images/**

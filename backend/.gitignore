@@ -1,0 +1,91 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Bytecode and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# IDE and editor artifacts
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.code-workspace
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+
+# Logs and temporary scratch output
+logs/
+*.log
+tmp/
+temp/
+screenshots/
+scratch/
+scratch_*.py
+*_scratch.py
+*.tmp
+*.bak
+
+# Legacy one-off YOLO exploration scripts (require excluded local weights)
+test_detection.py
+test_yolo.py
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# Downloaded model weights and OCR caches
+.EasyOCR/
+.easyocr/
+**/.EasyOCR/
+**/.easyocr/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+*.weights
+*.ckpt
+
+# Generated detection/analysis output
+runs/
+output/
+outputs/
+
+# Packaging artifacts
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+.ipynb_checkpoints/
+
+# Explicitly keep required project assets if broader rules are added later
+!dataset/raw/qr_codes/*.png
+!test_images/**

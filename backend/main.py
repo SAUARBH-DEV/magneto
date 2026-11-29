@@ -1,0 +1,347 @@
+"""FastAPI backend for Magnet Passport India.
+
+Uploaded images are decoded in memory. Identification and analysis remain
+unchanged; nameplate OCR is available as a separate, additive endpoint.
+
+No YOLO or Supabase functionality lives here. Uploaded images are never written
+to disk and the passport database is never modified.
+"""
+
+from __future__ import annotations
+
+import copy
+import sys
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+# The modules in src/ use absolute imports and src/ is not a package. Adding
+# its absolute path is the smallest fix that leaves those modules untouched.
+SRC_DIR = Path(__file__).resolve().parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from identification import (  # noqa: E402
+    IdentificationError,
+    InvalidImageError,
+    InvalidImagePathError,
+    MotorIDNotFoundError,
+    PassportDatabaseError,
+    QRCodeNotDetectedError,
+    QRCodeUnreadableError,
+    identify_passport,
+)
+from decision_engine.decision_engine import decide_pathway  # noqa: E402
+from ocr.ocr import (  # noqa: E402
+    MAX_IMAGE_BYTES,
+    ImageTooLargeError,
+    InvalidNameplateImageError,
+    OCRExtractionError,
+    OCRInitializationError,
+    extract_nameplate_fields,
+)
+from screening.manual_screening import (  # noqa: E402
+    ManualScreeningInputError,
+    build_manual_screening_response,
+)
+from recommendations.recommendations import recommend  # noqa: E402
+from screening.screening import screen_passport  # noqa: E402
+
+
+class ManualScreeningRequest(BaseModel):
+    """Strict two-field payload for manual power-to-mass screening."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+    rated_power_kw: float = Field(gt=0)
+    motor_mass_kg: float = Field(gt=0)
+
+
+app = FastAPI(title="Magnet Passport India", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+    allow_credentials=False,
+)
+
+
+def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    """Build the single error envelope; messages never include filesystem paths."""
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "error": {
+                "code": code,
+                "message": message,
+                "status_code": status_code,
+            }
+        },
+    )
+
+
+@app.exception_handler(InvalidImagePathError)
+async def invalid_image_path_handler(
+    _request: Request, _exc: InvalidImagePathError
+) -> JSONResponse:
+    return _error_response(
+        400, "INVALID_IMAGE_PATH", "The supplied image path is invalid."
+    )
+
+
+@app.exception_handler(InvalidImageError)
+async def invalid_image_handler(
+    _request: Request, _exc: InvalidImageError
+) -> JSONResponse:
+    return _error_response(
+        400, "INVALID_IMAGE", "The uploaded file could not be read as a valid image."
+    )
+
+
+@app.exception_handler(QRCodeNotDetectedError)
+async def qr_not_detected_handler(
+    _request: Request, _exc: QRCodeNotDetectedError
+) -> JSONResponse:
+    return _error_response(
+        422, "QR_CODE_NOT_DETECTED", "No QR code was detected in the uploaded image."
+    )
+
+
+@app.exception_handler(QRCodeUnreadableError)
+async def qr_unreadable_handler(
+    _request: Request, _exc: QRCodeUnreadableError
+) -> JSONResponse:
+    return _error_response(
+        422,
+        "QR_CODE_UNREADABLE",
+        "A QR code was detected, but its payload could not be read.",
+    )
+
+
+@app.exception_handler(MotorIDNotFoundError)
+async def motor_id_not_found_handler(
+    _request: Request, _exc: MotorIDNotFoundError
+) -> JSONResponse:
+    return _error_response(
+        404, "MOTOR_ID_NOT_FOUND", "No passport matches the decoded motor ID."
+    )
+
+
+@app.exception_handler(PassportDatabaseError)
+async def passport_database_handler(
+    _request: Request, _exc: PassportDatabaseError
+) -> JSONResponse:
+    return _error_response(
+        503, "PASSPORT_DATABASE_ERROR", "The passport database is unavailable or invalid."
+    )
+
+
+@app.exception_handler(IdentificationError)
+async def identification_error_handler(
+    _request: Request, _exc: IdentificationError
+) -> JSONResponse:
+    return _error_response(
+        500, "IDENTIFICATION_ERROR", "Identification could not be completed."
+    )
+
+
+@app.exception_handler(ImageTooLargeError)
+async def image_too_large_handler(
+    _request: Request, _exc: ImageTooLargeError
+) -> JSONResponse:
+    return _error_response(
+        413, "IMAGE_TOO_LARGE", "The uploaded image is too large."
+    )
+
+
+@app.exception_handler(InvalidNameplateImageError)
+async def invalid_nameplate_image_handler(
+    _request: Request, _exc: InvalidNameplateImageError
+) -> JSONResponse:
+    return _error_response(
+        400, "INVALID_IMAGE", "The uploaded file could not be read as a valid image."
+    )
+
+
+@app.exception_handler(OCRInitializationError)
+async def ocr_initialization_error_handler(
+    _request: Request, _exc: OCRInitializationError
+) -> JSONResponse:
+    return _error_response(
+        503, "OCR_ENGINE_UNAVAILABLE", "The OCR engine is unavailable."
+    )
+
+
+@app.exception_handler(OCRExtractionError)
+async def ocr_extraction_error_handler(
+    _request: Request, _exc: OCRExtractionError
+) -> JSONResponse:
+    return _error_response(
+        500, "OCR_EXTRACTION_FAILED", "OCR extraction could not be completed."
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    _request: Request, _exc: RequestValidationError
+) -> JSONResponse:
+    return _error_response(
+        422,
+        "VALIDATION_ERROR",
+        "The request is missing required data or is malformed.",
+    )
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(
+    _request: Request, _exc: Exception
+) -> JSONResponse:
+    return _error_response(
+        500, "INTERNAL_ERROR", "An unexpected server error occurred."
+    )
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    """Return basic service information."""
+    return {"service": "Magnet Passport India", "version": "0.1.0"}
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    """Liveness probe."""
+    return {"status": "ok"}
+
+
+@app.post("/identify", response_model=None)
+async def identify(file: UploadFile = File(...)):
+    """Identify a motor from an uploaded QR image and return its full passport.
+
+    ``response_model=None`` is deliberate: the stored record contains mixed
+    sentinel strings, numbers, booleans, and nested provenance data, and must be
+    returned without field loss or coercion.
+    """
+    image_bytes = await file.read()
+    try:
+        frame = cv2.imdecode(
+            np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR
+        )
+    except cv2.error as exc:
+        raise InvalidImageError("Uploaded file could not be decoded as an image.") from exc
+
+    if frame is None:
+        raise InvalidImageError("Uploaded file could not be decoded as an image.")
+
+    return await run_in_threadpool(identify_passport, frame)
+
+
+@app.post("/analyze", response_model=None)
+async def analyze(file: UploadFile = File(...)):
+    """Identify a motor and return its passport, screening, and decision.
+
+    ``response_model=None`` preserves the stored passport and the additive
+    screening/decision results without field loss or value coercion.
+    """
+    image_bytes = await file.read()
+    try:
+        frame = cv2.imdecode(
+            np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR
+        )
+    except cv2.error as exc:
+        raise InvalidImageError("Uploaded file could not be decoded as an image.") from exc
+
+    if frame is None:
+        raise InvalidImageError("Uploaded file could not be decoded as an image.")
+
+    passport = await run_in_threadpool(identify_passport, frame)
+    passport_copy = copy.deepcopy(passport)
+    screening_result = screen_passport(passport_copy)
+    decision_result = decide_pathway(passport_copy, screening_result)
+
+    return {
+        "passport": passport,
+        "screening": screening_result,
+        "decision": decision_result,
+    }
+
+
+@app.post("/analyze/recommendations", response_model=None)
+async def analyze_recommendations(file: UploadFile = File(...)):
+    """Identify a motor and return its additive recommendation response.
+
+    The pipeline reuses the existing identification, screening, decision, and
+    recommendation functions. ``response_model=None`` preserves the exact
+    eight-key response order and all sentinel values without coercion.
+    """
+    image_bytes = await file.read()
+    try:
+        frame = cv2.imdecode(
+            np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR
+        )
+    except cv2.error as exc:
+        raise InvalidImageError("Uploaded file could not be decoded as an image.") from exc
+
+    if frame is None:
+        raise InvalidImageError("Uploaded file could not be decoded as an image.")
+
+    passport = await run_in_threadpool(identify_passport, frame)
+    passport_copy = copy.deepcopy(passport)
+    screening_result = screen_passport(passport_copy)
+    decision_result = decide_pathway(passport_copy, screening_result)
+
+    return recommend(passport, screening_result, decision_result)
+
+
+@app.post("/ocr/extract", response_model=None)
+async def ocr_extract(file: UploadFile = File(...)):
+    """Extract unverified nameplate fields from an uploaded image.
+
+    This endpoint is independent of QR identification and analysis. It never
+    loads or modifies the passport database and never writes uploaded images to
+    disk. ``response_model=None`` preserves sentinel values without coercion.
+    """
+    if file.size is not None and file.size > MAX_IMAGE_BYTES:
+        raise ImageTooLargeError("Uploaded image exceeds the size limit.")
+
+    image_bytes = await file.read()
+    return await run_in_threadpool(extract_nameplate_fields, image_bytes)
+
+
+@app.post("/screening/manual", response_model=None)
+async def screening_manual(request: Request):
+    """Screen manual power and mass without creating or loading a passport.
+
+    Input is validated by a strict Pydantic model and passed to a pure helper.
+    The response is always inconclusive and never contains a fabricated motor
+    ID, composition claim, or recovery route.
+    """
+    try:
+        payload = await request.json()
+    except ValueError:
+        return _error_response(
+            422, "VALIDATION_ERROR", "Invalid manual screening input."
+        )
+
+    try:
+        manual_request = ManualScreeningRequest.model_validate(payload)
+    except (ValidationError, ValueError):
+        return _error_response(
+            422, "VALIDATION_ERROR", "Invalid manual screening input."
+        )
+
+    try:
+        return build_manual_screening_response(manual_request.model_dump())
+    except ManualScreeningInputError:
+        return _error_response(
+            422, "VALIDATION_ERROR", "Invalid manual screening input."
+        )

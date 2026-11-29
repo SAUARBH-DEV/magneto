@@ -1,0 +1,2752 @@
+[
+    {
+        "motor_id": "MAGNETO-MTR-001",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-001",
+        "motor_type": "Permanent Magnet Synchronous Motor",
+        "manufacturing_year": 2021,
+        "serial_number": "DEMO-SN-001",
+        "rated_power_kw": 5.5,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1500,
+        "frequency_hz": 50,
+        "motor_mass_kg": 18,
+        "permanent_magnet_present": true,
+        "magnet_type": "NdFeB",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 350,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "Nickel",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "Rotor removal required; discharge capacitors (demo).",
+        "recycling_recommendation": "Direct magnet recovery assessment",
+        "power_density_w_per_kg": 305.6,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (5.5 kW, 18 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_manufacturer_declaration"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-002",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-002",
+        "motor_type": "PMSM",
+        "manufacturing_year": "UNKNOWN",
+        "serial_number": "DEMO-SN-002",
+        "rated_power_kw": 4.0,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1440,
+        "frequency_hz": 50,
+        "motor_mass_kg": 15,
+        "permanent_magnet_present": true,
+        "magnet_type": "SmCo",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 280,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "Epoxy",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "End-bell removal to access rotor magnets (demo).",
+        "recycling_recommendation": "Manual disassembly and magnet recovery",
+        "power_density_w_per_kg": 266.7,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (4.0 kW, 15 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_ocr_extraction"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-003",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-003",
+        "motor_type": "Induction",
+        "manufacturing_year": "UNKNOWN",
+        "serial_number": "DEMO-SN-003",
+        "rated_power_kw": 3.0,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1440,
+        "frequency_hz": 50,
+        "motor_mass_kg": 22,
+        "permanent_magnet_present": false,
+        "magnet_type": "None",
+        "magnet_composition": "NOT_APPLICABLE",
+        "magnet_mass_g": "NOT_APPLICABLE",
+        "magnet_location": "NOT_APPLICABLE",
+        "magnet_grade": "NOT_APPLICABLE",
+        "magnet_coating": "NOT_APPLICABLE",
+        "number_of_magnets": "NOT_APPLICABLE",
+        "composition_verification_status": "not_applicable",
+        "disassembly_information": "Stator/bearing access; no magnet recovery (demo).",
+        "recycling_recommendation": "Recycle - other",
+        "power_density_w_per_kg": 136.4,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Field not applicable to this simulated motor."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Field not applicable to this simulated motor."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Field not applicable to this simulated motor."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Field not applicable to this simulated motor."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Field not applicable to this simulated motor."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Field not applicable to this simulated motor."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (3.0 kW, 22 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_induction_motor; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_induction_motor"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-004",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-004",
+        "motor_type": "PMSM",
+        "manufacturing_year": 2020,
+        "serial_number": "DEMO-SN-004",
+        "rated_power_kw": 7.5,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1440,
+        "frequency_hz": 50,
+        "motor_mass_kg": 30,
+        "permanent_magnet_present": true,
+        "magnet_type": "NdFeB",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 500,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "Ni-Cu-Ni",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "End-bell separation then rotor removal (demo).",
+        "recycling_recommendation": "Manual disassembly and magnet recovery",
+        "power_density_w_per_kg": 250.0,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (7.5 kW, 30 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_manufacturer_declaration"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-005",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-005",
+        "motor_type": "PMSM",
+        "manufacturing_year": 2019,
+        "serial_number": "DEMO-SN-005",
+        "rated_power_kw": 2.2,
+        "rated_voltage_v": 230,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1400,
+        "frequency_hz": 50,
+        "motor_mass_kg": 12,
+        "permanent_magnet_present": true,
+        "magnet_type": "Ferrite",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 400,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "None",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "Rotor removal required (demo).",
+        "recycling_recommendation": "Shredding with magnet separation",
+        "power_density_w_per_kg": 183.3,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (2.2 kW, 12 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_manufacturer_declaration"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-006",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-006",
+        "motor_type": "PMSM",
+        "manufacturing_year": "UNKNOWN",
+        "serial_number": "DEMO-SN-006",
+        "rated_power_kw": 3.7,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1440,
+        "frequency_hz": 50,
+        "motor_mass_kg": 17,
+        "permanent_magnet_present": true,
+        "magnet_type": "SmCo",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 280,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "Epoxy",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "End-bell removal to access rotor magnets (demo).",
+        "recycling_recommendation": "Manual disassembly and magnet recovery",
+        "power_density_w_per_kg": 217.6,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (3.7 kW, 17 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_ocr_extraction; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_ocr_extraction"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-007",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-007",
+        "motor_type": "PMSM",
+        "manufacturing_year": 2018,
+        "serial_number": "DEMO-SN-007",
+        "rated_power_kw": 1.1,
+        "rated_voltage_v": 230,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1400,
+        "frequency_hz": 50,
+        "motor_mass_kg": 8,
+        "permanent_magnet_present": "UNKNOWN",
+        "magnet_type": "UNKNOWN",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": "UNKNOWN",
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "UNKNOWN",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "Rotor removal required; count unknown (demo).",
+        "recycling_recommendation": "Direct magnet recovery assessment",
+        "power_density_w_per_kg": 137.5,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (1.1 kW, 8 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_class_based_estimate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_class_based_estimate"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-008",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-008",
+        "motor_type": "PMSM",
+        "manufacturing_year": 2022,
+        "serial_number": "DEMO-SN-008",
+        "rated_power_kw": 11,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1480,
+        "frequency_hz": 50,
+        "motor_mass_kg": 42,
+        "permanent_magnet_present": true,
+        "magnet_type": "NdFeB",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 700,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "Nickel",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "Coupling separation then rotor removal (demo).",
+        "recycling_recommendation": "Manual disassembly and magnet recovery",
+        "power_density_w_per_kg": 261.9,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (11 kW, 42 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_manufacturer_declaration"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-009",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-009",
+        "motor_type": "PMSM",
+        "manufacturing_year": "UNKNOWN",
+        "serial_number": "DEMO-SN-009",
+        "rated_power_kw": 5.5,
+        "rated_voltage_v": 415,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1500,
+        "frequency_hz": 50,
+        "motor_mass_kg": 19,
+        "permanent_magnet_present": "UNKNOWN",
+        "magnet_type": "UNKNOWN",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": "UNKNOWN",
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "UNKNOWN",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "Rotor access required (demo).",
+        "recycling_recommendation": "Direct magnet recovery assessment",
+        "power_density_w_per_kg": 289.5,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (5.5 kW, 19 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_unverified_candidate; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_unverified_candidate"
+    },
+    {
+        "motor_id": "MAGNETO-MTR-010",
+        "manufacturer": "Magneto Industries (DEMO)",
+        "identification_method": "qr_opencv",
+        "screening_status": "not_screened",
+        "cogging_observation": "not_tested",
+        "data_source": "demo_record",
+        "passport_status": "Demo Record",
+        "last_updated": "2026-11-26T00:00:00Z",
+        "model": "MAG-PMSM-010",
+        "motor_type": "PMSM",
+        "manufacturing_year": 2021,
+        "serial_number": "DEMO-SN-010",
+        "rated_power_kw": 0.75,
+        "rated_voltage_v": 230,
+        "rated_current_a": "UNKNOWN",
+        "rated_speed_rpm": 1400,
+        "frequency_hz": 50,
+        "motor_mass_kg": 5,
+        "permanent_magnet_present": true,
+        "magnet_type": "AlNiCo",
+        "magnet_composition": "UNVERIFIED",
+        "magnet_mass_g": 90,
+        "magnet_location": "Rotor",
+        "magnet_grade": "UNKNOWN",
+        "magnet_coating": "None",
+        "number_of_magnets": "UNKNOWN",
+        "composition_verification_status": "unverified",
+        "disassembly_information": "Rotor removal required (demo).",
+        "recycling_recommendation": "Recycle - other",
+        "power_density_w_per_kg": 150.0,
+        "field_provenance": {
+            "motor_id": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturer": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "model": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "manufacturing_year": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "serial_number": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_power_kw": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_voltage_v": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "rated_current_a": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "rated_speed_rpm": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "frequency_hz": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "motor_mass_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "permanent_magnet_present": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_type": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_composition": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Candidate value not confirmed."
+            },
+            "magnet_mass_g": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_location": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "magnet_grade": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "magnet_coating": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "number_of_magnets": {
+                "origin": "demo_record",
+                "verification": "unknown",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Value explicitly unresolved."
+            },
+            "composition_verification_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "disassembly_information": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "recycling_recommendation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "identification_method": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "screening_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "power_density_w_per_kg": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence. Calculated power-to-mass screening indicator from synthetic demo inputs (0.75 kW, 5 kg); inputs are synthetic demo values, not declared and not measured; not proof of rare-earth content; not a laboratory measurement."
+            },
+            "cogging_observation": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "data_source": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "passport_status": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            },
+            "last_updated": {
+                "origin": "demo_record",
+                "verification": "unverified",
+                "confidence": null,
+                "evidence_ref": null,
+                "recorded_at": "2026-11-26T00:00:00Z",
+                "notes": "Synthetic demo value; simulated pathway simulated_manufacturer_declaration; not actual manufacturer data, not actual OCR evidence, not laboratory evidence."
+            }
+        },
+        "demo_scenario": "simulated_manufacturer_declaration"
+    }
+]
