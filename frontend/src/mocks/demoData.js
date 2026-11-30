@@ -171,23 +171,15 @@ export const DEMO_FIXTURES = {
   },
 
   getImageIdentifyResponse(filename = '') {
-    if (filename.toLowerCase().includes('unknown')) {
-      return {
-        isMock: true,
-        status: 'UNKNOWN',
-        motorType: null,
-        confidence: 0.38,
-        provenance: PROVENANCE.UNKNOWN,
-        message: 'Demo visual classifier could not confidently identify the motor housing.',
-      };
-    }
     return {
       isMock: true,
-      status: 'IDENTIFIED',
-      motorType: 'Radial-Flux BLDC Traction Motor',
-      confidence: 0.87,
-      provenance: PROVENANCE.ESTIMATED,
-      message: 'Demo visual identification result (unverified AI estimate).',
+      status: 'INCONCLUSIVE',
+      motorType: null,
+      confidence: null,
+      provenance: PROVENANCE.UNKNOWN,
+      message:
+        'Sample motor photograph received. Automatic identification was inconclusive. Review the nameplate information or enter the motor details manually.',
+      sourceFileHint: filename || 'sample-motor-photo.png',
     };
   },
 

@@ -238,9 +238,53 @@ export function createInitialReviewDraft(normalizedOcr) {
   return {
     non_persistent: true,
     review_completed: false,
+    operator_confirmed: false,
     review_status_label: 'Pending human review',
     completed_at: null,
+    confirmed_at: null,
     fields,
+  };
+}
+
+/**
+ * Explicit operator confirmation is a separate action from completing review.
+ * It never upgrades an OCR transcription to independently verified data.
+ */
+export function confirmReviewedDraft(reviewDraft, nowIso = new Date().toISOString()) {
+  if (!reviewDraft || !reviewDraft.review_completed) return reviewDraft;
+  const allActed = ALL_OCR_FIELDS.every(
+    (def) => reviewDraft.fields?.[def.key]?.review_action !== 'pending',
+  );
+  if (!allActed) return reviewDraft;
+
+  const fields = {};
+  for (const def of ALL_OCR_FIELDS) {
+    const entry = reviewDraft.fields[def.key];
+    fields[def.key] = Object.freeze({
+      ...entry,
+      verification: entry.review_action === 'keep_unknown' ? 'unknown' : 'operator_confirmed',
+    });
+  }
+
+  return Object.freeze({
+    ...reviewDraft,
+    operator_confirmed: true,
+    review_status_label: 'Confirmed by operator — not independently verified',
+    confirmed_at: nowIso,
+    fields: Object.freeze(fields),
+  });
+}
+
+/** Invalidates a previous confirmation when the operator changes any field. */
+export function invalidateOperatorConfirmation(reviewDraft) {
+  if (!reviewDraft || !reviewDraft.operator_confirmed) return reviewDraft;
+  return {
+    ...reviewDraft,
+    operator_confirmed: false,
+    confirmed_at: null,
+    review_status_label: reviewDraft.review_completed
+      ? 'Reviewed transcription — confirmation was reset after an edit'
+      : 'Pending human review',
   };
 }
 
@@ -303,5 +347,5 @@ export function formatConfidenceDisplay(confidence) {
     return 'Unavailable';
   }
   const pct = confidence <= 1 ? Math.round(confidence * 100) : Math.round(confidence);
-  return `${pct}% (${confidence})`;
+  return `${pct}%`;
 }

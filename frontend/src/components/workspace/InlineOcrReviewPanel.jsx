@@ -83,7 +83,7 @@ export function InlineOcrReviewPanel({
             <h3 className="mt-0.5 text-base font-bold text-white">Local Transcription Review</h3>
           </div>
           <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-400">
-            0 / {ALL_OCR_FIELDS.length} Fields
+            0 of {ALL_OCR_FIELDS.length} fields
           </span>
         </div>
 
@@ -91,19 +91,19 @@ export function InlineOcrReviewPanel({
           <StateBanner
             variant="loading"
             title="Extracting Nameplate Fields..."
-            message="Sending nameplate photograph to POST /ocr/extract. Human review controls will appear once extraction completes."
+            message="Reading the nameplate photograph. Review controls will appear once extraction completes."
           />
         ) : ocrState?.status === 'unavailable' ? (
           <StateBanner
             variant="unavailable"
             title="OCR Extraction Service Unavailable"
-            message={ocrState.error || 'Unable to reach POST /ocr/extract.'}
+            message={ocrState.error || 'The nameplate service could not be reached.'}
           />
         ) : ocrState?.status === 'error' ? (
           <StateBanner
             variant="error"
             title="Nameplate OCR Extraction Failed"
-            message={ocrState.error || 'POST /ocr/extract failed for this image.'}
+            message={ocrState.error || 'Nameplate text could not be extracted from this image.'}
           />
         ) : (
           <StateBanner
@@ -166,16 +166,16 @@ export function InlineOcrReviewPanel({
             </span>
             {normalizedOcr.isMock && (
               <span className="rounded border border-orange-500/40 bg-orange-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-300">
-                DEMO
+                Sample
               </span>
             )}
             <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-300">
-              Reviewed {reviewedCount} / {ALL_OCR_FIELDS.length} fields
+              Reviewed {reviewedCount} of {ALL_OCR_FIELDS.length} fields
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Review the nine fields extracted by <span className="font-mono text-slate-300">POST /ocr/extract</span>.
-            Local draft changes remain unverified and do not modify passport records.
+            Review the nine extracted fields. A separate explicit confirmation is required before values count as
+            operator-confirmed; draft changes remain unverified and do not modify the motor record.
           </p>
         </div>
 
@@ -202,7 +202,7 @@ export function InlineOcrReviewPanel({
               <span>Reviewed transcription — still unverified</span>
             </div>
             <span className="rounded border border-amber-400/40 bg-slate-950 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300 uppercase">
-              Non-Persistent Draft
+              Local draft
             </span>
           </div>
           <p className="mt-1.5 leading-relaxed text-amber-100">
@@ -237,10 +237,7 @@ export function InlineOcrReviewPanel({
                   >
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-start justify-between gap-1.5 border-b border-slate-800 pb-2">
-                        <div>
-                          <h5 className="font-bold text-white">{fieldDef.label}</h5>
-                          <span className="font-mono text-[10px] text-slate-500">{fieldDef.key}</span>
-                        </div>
+                        <h5 className="font-bold text-white">{fieldDef.label}</h5>
                         <span
                           className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${actionBadge.classes}`}
                         >
@@ -267,23 +264,9 @@ export function InlineOcrReviewPanel({
                           </span>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">OCR Status:</span>
-                          <span className="font-mono text-slate-200">{ocrField.extractionStatus}</span>
+                          <span className="text-slate-400">Verification:</span>
+                          <span className="font-mono text-amber-300">Unverified transcription</span>
                         </div>
-                        <div className="flex justify-between gap-2">
-                          <span className="text-slate-400">Origin / Verification:</span>
-                          <span className="font-mono text-amber-300">
-                            {draftEntry.origin} · {draftEntry.verification}
-                          </span>
-                        </div>
-                        {ocrField.evidenceRef && (
-                          <div className="truncate font-mono text-slate-400" title={ocrField.evidenceRef}>
-                            Ref: {ocrField.evidenceRef}
-                          </div>
-                        )}
-                        {ocrField.notes && (
-                          <div className="text-slate-400">Notes: {ocrField.notes}</div>
-                        )}
                       </div>
 
                       {(ocrField.isUnknown || reviewedIsUnknown) && (
@@ -363,7 +346,7 @@ export function InlineOcrReviewPanel({
                         }`}
                       >
                         <Edit3 className="h-3 w-3" aria-hidden="true" />
-                        <span>Correct value</span>
+                        <span>{ocrField.isUnknown ? 'Enter value' : 'Correct value'}</span>
                       </button>
 
                       <button

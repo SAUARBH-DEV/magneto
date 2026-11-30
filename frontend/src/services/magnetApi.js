@@ -6,14 +6,18 @@ import { DEMO_FIXTURES } from '../mocks/demoData';
  * ----------------------------------------------------
  * Confirmed FastAPI endpoints:
  *   - POST /analyze          (multipart/form-data, field name: "file", response: { passport, screening, decision })
+ *   - POST /analyze/recommendations (multipart/form-data, field name: "file", additive material guidance)
  *   - POST /ocr/extract      (multipart/form-data, field name: "file", response: { extracted_fields, raw_text, extraction_summary })
  *   - POST /screening/manual (application/json, { rated_power_kw, motor_mass_kg })
  *
- * Provisional / unconfirmed endpoints (preserved for mock/vision workflows):
+ * Provisional / unconfirmed endpoints (preserved for mock/manual workflows):
  *   - POST /api/scan/qr
- *   - POST /api/identify/image
  *   - POST /api/screening/calculate
  *   - POST /api/decision/analyze
+ *
+ * Motor photograph identification is routed through the confirmed POST /identify
+ * QR passport lookup. There is no visual-classification model in this project;
+ * a photograph without a readable QR marker is reported as inconclusive.
  */
 
 function simulateDelay(ms = 350) {
@@ -59,6 +63,67 @@ export async function analyzeQrImage({ file }) {
   return data;
 }
 
+function isRecommendationResponse(data) {
+  return Boolean(
+    data &&
+      typeof data === 'object' &&
+      typeof data.motor_id === 'string' &&
+      data.motor_id.trim() &&
+      data.scenario &&
+      typeof data.scenario === 'object' &&
+      data.motor_assessment &&
+      typeof data.motor_assessment === 'object' &&
+      data.sample_accessibility &&
+      typeof data.sample_accessibility === 'object' &&
+      Array.isArray(data.recommended_tests) &&
+      data.recommended_tests.length > 0 &&
+      Array.isArray(data.recovery_pathways) &&
+      data.recovery_pathways.length > 0 &&
+      data.recommended_next_action &&
+      typeof data.recommended_next_action === 'object' &&
+      Array.isArray(data.verification_requirements),
+  );
+}
+
+/**
+ * POST /analyze/recommendations [CONFIRMED CONTRACT]
+ * Reuses the same QR image upload as /analyze and returns additive,
+ * material-aware guidance. It never changes the passport, screening, or
+ * decision contracts. In sample-fixture mode there is no matching backend
+ * recommendation result, so the caller is told that guidance is unavailable
+ * instead of being shown invented values.
+ */
+export async function analyzeQrRecommendations({ file }) {
+  if (!file) {
+    throw new ApiError('Upload or capture a QR image before requesting guidance.', {
+      code: 'VALIDATION_ERROR',
+    });
+  }
+
+  if (getMockFlag()) {
+    throw new ApiError('Material guidance is unavailable while sample demo data is active.', {
+      code: 'DEMO_UNAVAILABLE',
+    });
+  }
+
+  const formData = new FormData();
+  formData.append('file', file, file.name || 'qr-code.png');
+
+  const data = await apiRequest('/analyze/recommendations', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!isRecommendationResponse(data)) {
+    throw new ApiError('Material guidance was incomplete or unexpected.', {
+      code: 'INVALID_RESPONSE_SHAPE',
+      details: data,
+    });
+  }
+
+  return data;
+}
+
 /**
  * Manual / payload-only QR lookup [PROPOSED — NOT /analyze]
  * Preserved for mock/manual payload demonstration. Never pretends text payload is an image upload for /analyze.
@@ -90,7 +155,9 @@ export async function identifyOcr({ nameplateFile }) {
 }
 
 /**
- * POST /api/identify/image  [PROPOSED — CONTRACT UNCONFIRMED]
+ * Motor photograph identification via the existing confirmed POST /identify.
+ * The endpoint decodes a QR marker and returns the matching passport. It is not
+ * a visual motor-type classifier and does not inspect magnet composition.
  */
 export async function identifyImage({ motorFile }) {
   if (!motorFile) {
@@ -104,7 +171,7 @@ export async function identifyImage({ motorFile }) {
 
   const formData = new FormData();
   formData.append('file', motorFile);
-  return apiRequest('/api/identify/image', { method: 'POST', body: formData });
+  return apiRequest('/identify', { method: 'POST', body: formData });
 }
 
 /**

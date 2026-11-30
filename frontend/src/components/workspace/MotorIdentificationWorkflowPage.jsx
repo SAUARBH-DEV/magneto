@@ -33,6 +33,9 @@ export function MotorIdentificationWorkflowPage({
   activeDecision,
   normalizedOcr,
   ocrReviewDraft,
+  passportDraft,
+  onConfirmOperatorReview,
+  onApplyReviewToPassportDraft,
   onSelectMotorFile,
   onMotorFileError,
   onRemoveMotorFile,
@@ -112,9 +115,9 @@ export function MotorIdentificationWorkflowPage({
 
           <div className="mt-4 grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             <ImageUploadCard
-              badgeText="Visual Classifier Input"
+              badgeText="Motor photo"
               title="Motor Photograph"
-              subtitle="Motor housing / rotor view for visual classification."
+              subtitle="Motor housing or rotor view for identification."
               file={motorFile}
               error={motorFileError}
               disabled={isIdentifying}
@@ -124,9 +127,9 @@ export function MotorIdentificationWorkflowPage({
             />
 
             <ImageUploadCard
-              badgeText="POST /ocr/extract · Field: file"
+              badgeText="Nameplate image"
               title="Nameplate Photograph"
-              subtitle="Rating plate close-up for POST /ocr/extract."
+              subtitle="Rating plate close-up; text is used only as a transcription."
               file={nameplateFile}
               error={nameplateFileError}
               disabled={isIdentifying}
@@ -205,12 +208,12 @@ export function MotorIdentificationWorkflowPage({
             <div>
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-orange-400 uppercase">
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>OCR Human Review Workflow</span>
+                <span>Nameplate Review</span>
               </span>
-              <h3 className="mt-0.5 text-sm font-bold text-white">Local Nameplate Verification Actions</h3>
+              <h3 className="mt-0.5 text-sm font-bold text-white">Review Extracted Fields</h3>
             </div>
             <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-300">
-              {ocrReviewDraft ? `Reviewed ${reviewedCount} / ${ALL_OCR_FIELDS.length}` : '0 / 9 Fields'}
+              {ocrReviewDraft ? `Reviewed ${reviewedCount} of ${ALL_OCR_FIELDS.length}` : '0 of 9 fields'}
             </span>
           </div>
 
@@ -260,11 +263,18 @@ export function MotorIdentificationWorkflowPage({
           className="rounded-xl border border-slate-800 bg-slate-900 p-5"
         >
           <IdentificationResults
+            motorFile={motorFile}
             motorIdState={motorIdState}
             ocrState={ocrState}
+            normalizedOcr={normalizedOcr}
+            reviewDraft={ocrReviewDraft}
+            passport={activePassport}
+            passportDraft={passportDraft}
             onRetryMotorId={hasMotorInput ? onRetryMotorId : null}
             onRetryOcr={hasNameplateInput ? onRetryOcr : null}
             onResetAll={onResetIdentification}
+            onConfirmOperatorReview={onConfirmOperatorReview}
+            onApplyReviewToPassportDraft={onApplyReviewToPassportDraft}
           />
         </section>
 

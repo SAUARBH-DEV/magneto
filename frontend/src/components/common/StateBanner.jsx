@@ -1,4 +1,5 @@
 import { AlertTriangle, Info, Loader2, WifiOff } from 'lucide-react';
+import { friendlyMessage } from '../../utils/userMessages';
 
 const VARIANTS = {
   loading: {
@@ -28,9 +29,20 @@ const VARIANTS = {
   },
 };
 
+const MESSAGE_FALLBACKS = {
+  loading: 'Please wait.',
+  error: 'This step could not be completed. Please try again.',
+  unavailable: 'The service is unavailable right now. Please try again.',
+  demo: 'Sample data is being shown for this record.',
+  empty: 'No result to display yet.',
+};
+
 export function StateBanner({ variant = 'empty', title, message, action = null }) {
   const style = VARIANTS[variant] || VARIANTS.empty;
   const Icon = style.icon;
+  const fallback = MESSAGE_FALLBACKS[variant] || MESSAGE_FALLBACKS.empty;
+  const safeTitle = title ? friendlyMessage(title, fallback) : null;
+  const safeMessage = message ? friendlyMessage(message, fallback) : null;
 
   return (
     <div
@@ -40,8 +52,8 @@ export function StateBanner({ variant = 'empty', title, message, action = null }
       <div className="flex items-start gap-2.5">
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconClass}`} aria-hidden="true" />
         <div>
-          {title && <div className="font-semibold">{title}</div>}
-          {message && <p className="mt-0.5 text-xs leading-relaxed opacity-85">{message}</p>}
+          {safeTitle && <div className="font-semibold">{safeTitle}</div>}
+          {safeMessage && <p className="mt-0.5 text-xs leading-relaxed opacity-85">{safeMessage}</p>}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}

@@ -6,6 +6,7 @@ import {
   extractNumericInput,
   validatePowerMassInputs,
 } from '../../utils/powerToMass';
+import { friendlyStatusLabel } from '../../utils/userMessages';
 import { StateBanner } from '../common/StateBanner';
 import { ManualScreeningResultPanel } from './ManualScreeningResultPanel';
 
@@ -19,10 +20,8 @@ const IDLE_ASSESS_STATE = {
 };
 
 /**
- * Manual Motor Screening / Power-to-Mass component connected to POST /screening/manual.
- * Prefills numeric values from activePassport when available without overwriting user edits,
- * calculates local specific power preview, submits manual inputs to FastAPI without mutating
- * activePassport/activeScreening/activeDecision, and renders full unverified results.
+ * Manual motor assessment component. Prefills values from the active passport without
+ * overwriting user edits, records a screening input, and renders unverified results only.
  */
 export function ManualScreeningFallbackCard({ activePassport, activeScreening }) {
   const powerInputId = useId();
@@ -142,7 +141,7 @@ export function ManualScreeningFallbackCard({ activePassport, activeScreening })
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[11px] font-semibold tracking-wider text-orange-400 uppercase">
-              Manual Motor Screening / POST /screening/manual
+              Stage 3 — Physical Screening
             </span>
             <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
               {hasUserEdit
@@ -153,11 +152,10 @@ export function ManualScreeningFallbackCard({ activePassport, activeScreening })
             </span>
           </div>
           <h2 id="manual-screening-fallback-heading" className="mt-1 text-base font-bold text-white sm:text-lg">
-            Manual Power-to-Mass Screening
+            Manual Motor Assessment
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Fallback when neither a QR code nor a nameplate is available. Computes local preview and calls FastAPI{' '}
-            <span className="font-mono text-slate-300">POST /screening/manual</span>.
+            Use this when a QR code or nameplate is unavailable. Rated power and mass support screening only.
           </p>
         </div>
 
@@ -236,23 +234,28 @@ export function ManualScreeningFallbackCard({ activePassport, activeScreening })
         <div className="flex flex-col justify-center rounded-xl border border-orange-500/30 bg-slate-950 px-3.5 py-2.5 sm:col-span-8">
           <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 uppercase">
             <Calculator className="h-3.5 w-3.5 text-orange-400" aria-hidden="true" />
-            <span>Local Preview (Specific Power / Power-to-Mass)</span>
+            <span>Assessment input</span>
           </div>
           {liveRatioWPerKg !== null ? (
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-lg font-bold text-amber-300">{liveRatioWPerKg} W/kg</span>
+              <span className="text-sm font-semibold text-amber-200">
+                Rated power and motor mass are ready to assess.
+              </span>
               <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                User-Provided / Unverified
+                Operator-supplied · not verified
               </span>
             </div>
           ) : (
             <p className="mt-1 text-xs text-slate-400">
-              {hasAnyInput ? parsedCheck.error : 'Enter valid power (> 0 kW) and mass (> 0 kg).'}
+              {hasAnyInput ? parsedCheck.error : 'Enter a valid rated power and motor mass.'}
             </p>
           )}
           {activeScreening?.screening_status && (
             <div className="mt-1 font-mono text-[10px] text-slate-400">
-              Active /analyze screening status: <strong className="text-slate-200">{activeScreening.screening_status}</strong>
+              Screening status:{' '}
+              <strong className="text-slate-200">
+                {friendlyStatusLabel(activeScreening.screening_status, 'Not run')}
+              </strong>
             </div>
           )}
         </div>

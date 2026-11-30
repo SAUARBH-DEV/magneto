@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, CheckCircle2, RefreshCw } from 'lucide-react';
-import { analyzeVideoFrame, captureVideoFrameFile, mapCameraError } from '../../utils/qrDecoder';
+import {
+  analyzeVideoFrame,
+  captureVideoFrameFile,
+  imageDataToPngFile,
+  mapCameraError,
+} from '../../utils/qrDecoder';
 import { StateBanner } from '../common/StateBanner';
 
 const SCAN_INTERVAL_MS = 160;
 
 /**
  * Integrated Live Webcam QR Scanner using navigator.mediaDevices.getUserMedia and jsQR.
- * Captures the detected native-resolution frame as a PNG File for POST /analyze.
+ * Uploads the QR-focused ROI image when detection came from the padded crop;
+ * otherwise falls back to the native-resolution camera frame for POST /analyze.
  */
 export function LiveQrScanner({ disabled = false, resetToken = 0, onDetectedPayload }) {
   const [cameraStatus, setCameraStatus] = useState('idle');
@@ -141,17 +147,33 @@ export function LiveQrScanner({ disabled = false, resetToken = 0, onDetectedPayl
 
         if (frame.payload) {
           detectedLockRef.current = true;
-          const capturedFile = await captureVideoFrameFile(videoRef.current, 'webcam-qr-frame.png');
+
+          // Prefer the exact white-padded ROI that produced this detection.
+          // Fall back to the original full frame when ROI data is unavailable
+          // or cannot be encoded. No additional backend request is made here.
+          let capturedFile = null;
+          if (frame.roiImageData) {
+            capturedFile = await imageDataToPngFile(
+              frame.roiImageData,
+              'webcam-qr-roi.png',
+            );
+          }
+          if (!capturedFile) {
+            capturedFile = await captureVideoFrameFile(
+              videoRef.current,
+              'webcam-qr-frame.png',
+            );
+          }
           stopCameraResources();
 
-          // Abort if stopped, reset, or unmounted while captureVideoFrameFile was running
+          // Abort if stopped, reset, or unmounted while the PNG was being encoded
           if (cancelled || !detectedLockRef.current) return;
 
           if (!capturedFile) {
             detectedLockRef.current = false;
             setCameraStatus('error');
             setCameraError(
-              'QR code detected, but capturing an image file from the camera frame failed. Please upload the QR image file below to submit to /analyze.',
+              'QR code detected, but the image could not be captured. Please upload a QR image below.',
             );
             return;
           }
@@ -204,8 +226,7 @@ export function LiveQrScanner({ disabled = false, resetToken = 0, onDetectedPayl
             Live Webcam QR Scanner
           </span>
           <p className="mt-0.5 text-xs text-slate-400">
-            Captures the detected QR frame as an image file for <span className="font-mono">/analyze</span> and stops
-            the camera automatically.
+            Captures the detected QR image and stops the camera automatically.
           </p>
         </div>
 
@@ -263,9 +284,7 @@ export function LiveQrScanner({ disabled = false, resetToken = 0, onDetectedPayl
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <span>
-              QR frame captured (<strong className="font-mono text-white">{lastDetectedText}</strong>) — camera stopped.
-            </span>
+            <span>QR code captured — camera stopped.</span>
           </div>
         </div>
       )}

@@ -29,6 +29,14 @@ for path in (str(PROJECT_DIR), str(SRC_DIR), str(RECOMMENDATIONS_DIR)):
         sys.path.insert(0, path)
 
 from decision_engine.decision_engine import decide_pathway  # noqa: E402
+from material_profile import (  # noqa: E402
+    CATEGORY_MIXED_OR_UNRESOLVED,
+    CATEGORY_NO_PERMANENT_MAGNET,
+    CATEGORY_NON_RARE_EARTH_MAGNET,
+    CATEGORY_RARE_EARTH_CANDIDATE,
+    CATEGORY_UNKNOWN,
+    resolve_material_profile,
+)
 from recommendations import (  # noqa: E402
     ACTION_IDS,
     CONFIRMATION_STATUSES,
@@ -217,6 +225,7 @@ def _lab_record(
     with_process: bool = True,
     with_condition: bool = False,
     demo: bool = False,
+    evidence_ref: str | None = "lab://synthetic-report/magnet-001",
 ) -> dict[str, Any]:
     record = _operational_base(motor_id)
     if demo:
@@ -241,7 +250,7 @@ def _lab_record(
             field,
             origin="laboratory_verified",
             verification="verified",
-            evidence_ref="lab://synthetic-report/magnet-001",
+            evidence_ref=evidence_ref or "",
         )
 
     if with_process:
@@ -281,11 +290,12 @@ def _unverified_record(
     motor_id: str = "MAGNETO-MTR-EXAMPLE-02",
     presence: Any = True,
     magnet_type: Any = "NdFeB",
+    magnet_composition: Any = "UNVERIFIED",
 ) -> dict[str, Any]:
     record = _operational_base(motor_id)
     record["permanent_magnet_present"] = presence
     record["magnet_type"] = magnet_type
-    record["magnet_composition"] = "UNVERIFIED"
+    record["magnet_composition"] = magnet_composition
     record["composition_verification_status"] = "unverified"
     record["cogging_observation"] = "not_tested"
     return record
@@ -356,6 +366,30 @@ def _all_keys(value: Any) -> set[str]:
             keys.update(_all_keys(nested))
         return keys
     return set()
+
+
+def _as_demo(record: dict[str, Any]) -> dict[str, Any]:
+    fixture = copy.deepcopy(record)
+    fixture["data_source"] = "demo_record"
+    fixture["passport_status"] = "Demo Record"
+    fixture["demo_scenario"] = "simulated_laboratory_fixture"
+    return fixture
+
+
+def _category(record: dict[str, Any]) -> str:
+    return resolve_material_profile(record)["category"]
+
+
+def _combined_text(result: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for entry in result["recommended_tests"]:
+        parts.extend([entry["reason"], entry["purpose"]])
+    for entry in result["recovery_pathways"]:
+        parts.append(entry["reason"])
+    for entry in result["verification_requirements"]:
+        parts.append(entry["reason"])
+    parts.append(result["recommended_next_action"]["explanation"])
+    return " ".join(parts).lower()
 
 
 def test_01_exact_schema_fixed_order_and_vocabularies() -> None:
@@ -781,3 +815,377 @@ def test_10_determinism_immutability_validation_and_db_integrity() -> None:
     assert hashlib.sha256(LEGACY_PATH.read_bytes()).hexdigest() == EXPECTED_LEGACY_HASH
     assert DB_HASH_BEFORE == EXPECTED_DB_HASH
     assert LEGACY_HASH_BEFORE == EXPECTED_LEGACY_HASH
+
+
+def test_11_resolver_categories_drive_recommendations() -> None:
+    cases = [
+        (_unverified_record(), CATEGORY_RARE_EARTH_CANDIDATE),
+        (
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-SMCO", magnet_type="SmCo"
+            ),
+            CATEGORY_RARE_EARTH_CANDIDATE,
+        ),
+        (
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-FERRITE", magnet_type="Ferrite"
+            ),
+            CATEGORY_NON_RARE_EARTH_MAGNET,
+        ),
+        (
+            _lab_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-ALNICO", magnet_type="AlNiCo"
+            ),
+            CATEGORY_NON_RARE_EARTH_MAGNET,
+        ),
+        (_base_record("MAGNETO-MTR-003"), CATEGORY_NO_PERMANENT_MAGNET),
+        (_unknown_presence_record(), CATEGORY_UNKNOWN),
+        (
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-MIX-CAT", magnet_type="NdFeB+Ferrite"
+            ),
+            CATEGORY_MIXED_OR_UNRESOLVED,
+        ),
+    ]
+
+    for passport, expected_category in cases:
+        result = _pipeline(passport)[2]
+        assert _category(passport) == expected_category
+        assert result["motor_assessment"]["decision_summary"]["summary"].startswith(
+            f"Motor {passport['motor_id']}: material profile {expected_category};"
+        )
+
+
+def test_12_rare_earth_candidate_verification_and_next_action() -> None:
+    result = _pipeline(_unverified_record())[2]
+
+    assert _test(result, "VISUAL_INSPECTION")["status"] == "recommended"
+    assert "ndfeb/smco" in _test(result, "VISUAL_INSPECTION")["reason"].lower()
+    assert _test(result, "XRF_MATERIAL_ANALYSIS")["status"] == "conditional"
+    assert _test(result, "XRD_PHASE_ANALYSIS")["status"] == "conditional"
+
+    lab_report = _requirement(result, "Obtain a laboratory composition report")
+    assert lab_report is not None
+    reason = lab_report["reason"].lower()
+    assert "ndfeb/smco" in reason
+    assert "evidence reference" in reason
+    assert lab_report["applies_to_pathways"] == [
+        "direct_magnet_recycling",
+        "rare_earth_recovery",
+    ]
+
+    action = result["recommended_next_action"]
+    assert action["action_id"] == "OBTAIN_LABORATORY_COMPOSITION_REPORT"
+    explanation = action["explanation"].lower()
+    assert "xrf/xrd" in explanation
+    assert "icp-oes/icp-ms" in explanation
+    assert "none is automatically required" in explanation
+
+
+def test_13_rare_earth_sample_accessibility_paths() -> None:
+    exposed = _unverified_record(motor_id="MAGNETO-MTR-EXAMPLE-EXPOSED")
+    exposed["sample_accessibility"] = _sample_access(
+        "accessible_exposed_magnet_surface"
+    )
+    _, _, exposed_result = _pipeline(exposed)
+    assert _test(exposed_result, "XRF_MATERIAL_ANALYSIS")["status"] == "recommended"
+    assert _test(exposed_result, "XRD_PHASE_ANALYSIS")["status"] == "conditional"
+    assert "exposed magnet surface" in _test(
+        exposed_result, "XRF_MATERIAL_ANALYSIS"
+    )["reason"].lower()
+
+    extracted = _unverified_record(motor_id="MAGNETO-MTR-EXAMPLE-EXTRACTED")
+    extracted["sample_accessibility"] = _sample_access("extracted_sample_available")
+    _, _, extracted_result = _pipeline(extracted)
+    assert _test(extracted_result, "XRF_MATERIAL_ANALYSIS")["status"] == "conditional"
+    assert _test(extracted_result, "XRD_PHASE_ANALYSIS")["status"] == "recommended"
+    assert "extracted sample" in _test(
+        extracted_result, "XRD_PHASE_ANALYSIS"
+    )["reason"].lower()
+
+    blocked = _unverified_record(motor_id="MAGNETO-MTR-EXAMPLE-NO-ACCESS")
+    blocked["sample_accessibility"] = _sample_access("no_sample_access")
+    _, _, blocked_result = _pipeline(blocked)
+    assert _test(blocked_result, "XRF_MATERIAL_ANALYSIS")["status"] == "blocked"
+    assert _test(blocked_result, "XRD_PHASE_ANALYSIS")["status"] == "blocked"
+
+    no_inference = _unverified_record(motor_id="MAGNETO-MTR-EXAMPLE-NO-INFERENCE")
+    no_inference["disassembly_information"] = (
+        "Rotor removed; exposed magnet surface observed."
+    )
+    _, _, no_inference_result = _pipeline(no_inference)
+    assert no_inference_result["sample_accessibility"]["status"] == "unknown"
+    assert _test(no_inference_result, "XRF_MATERIAL_ANALYSIS")["status"] != "recommended"
+    assert _test(no_inference_result, "XRD_PHASE_ANALYSIS")["status"] != "recommended"
+
+
+def test_14_non_rare_earth_never_selects_rare_earth_recovery() -> None:
+    ferrite = _unverified_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-FERRITE-14", magnet_type="Ferrite"
+    )
+    _, _, ferrite_result = _pipeline(ferrite)
+
+    assert _category(ferrite) == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert _test(ferrite_result, "VISUAL_INSPECTION")["status"] == "recommended"
+    assert "ferrite/alnico" in _test(
+        ferrite_result, "VISUAL_INSPECTION"
+    )["reason"].lower()
+    assert _pathway(ferrite_result, "rare_earth_recovery")["status"] == "not_applicable"
+    assert _pathway(ferrite_result, "direct_magnet_recycling")["status"] == "blocked"
+    assert ferrite_result["recommended_next_action"]["action_id"] == "RESOLVE_MAGNET_TYPE"
+    assert _requirement(ferrite_result, "Obtain a laboratory composition report") is None
+
+    type_requirement = _requirement(ferrite_result, "Resolve magnet type")
+    assert type_requirement is not None
+    assert "non-rare-earth" in type_requirement["reason"].lower()
+
+    alnico = _lab_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-ALNICO-14", magnet_type="AlNiCo"
+    )
+    _, _, alnico_result = _pipeline(alnico)
+    assert _category(alnico) == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert _pathway(alnico_result, "direct_magnet_recycling")["status"] == "recommended"
+    assert _pathway(alnico_result, "rare_earth_recovery")["status"] == "not_applicable"
+    assert _test(alnico_result, "XRF_MATERIAL_ANALYSIS")["status"] == "not_needed"
+    assert _test(alnico_result, "XRD_PHASE_ANALYSIS")["status"] == "not_needed"
+
+
+def test_15_no_permanent_magnet_tests_require_documented_absence() -> None:
+    demo = _base_record("MAGNETO-MTR-003")
+    _, _, demo_result = _pipeline(demo)
+    assert _category(demo) == CATEGORY_NO_PERMANENT_MAGNET
+    assert _test(demo_result, "XRF_MATERIAL_ANALYSIS")["status"] == "blocked"
+    assert _test(demo_result, "XRD_PHASE_ANALYSIS")["status"] == "blocked"
+    assert _pathway(demo_result, "direct_magnet_recycling")["status"] != "not_applicable"
+    assert _pathway(demo_result, "rare_earth_recovery")["status"] != "not_applicable"
+    assert _pathway(demo_result, "conventional_motor_recycling")["status"] == "conditional"
+
+    documented = _no_magnet_record(documented=True)
+    _, decision, documented_result = _pipeline(documented)
+    assert decision["recommended_pathway"] == "conventional_motor_recycling"
+    assert _test(documented_result, "XRF_MATERIAL_ANALYSIS")["status"] == "not_applicable"
+    assert _test(documented_result, "XRD_PHASE_ANALYSIS")["status"] == "not_applicable"
+    assert _pathway(documented_result, "direct_magnet_recycling")["status"] == "not_applicable"
+    assert _pathway(documented_result, "rare_earth_recovery")["status"] == "not_applicable"
+    assert (
+        _pathway(documented_result, "conventional_motor_recycling")["status"]
+        == "recommended"
+    )
+
+
+def test_16_unknown_profile_resolves_presence_and_identity_only() -> None:
+    unknown_presence = _unknown_presence_record()
+    _, _, presence_result = _pipeline(unknown_presence)
+    assert _category(unknown_presence) == CATEGORY_UNKNOWN
+    assert presence_result["recommended_next_action"]["action_id"] == "RESOLVE_MAGNET_PRESENCE"
+    assert _pathway(presence_result, "direct_magnet_recycling")["status"] == "blocked"
+    assert _pathway(presence_result, "rare_earth_recovery")["status"] == "blocked"
+    assert _pathway(presence_result, "conventional_motor_recycling")["status"] == "blocked"
+    assert _pathway(presence_result, "further_inspection")["status"] == "recommended"
+    assert "unknown" in _pathway(presence_result, "further_inspection")["reason"].lower()
+
+    unknown_type = _unverified_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-UNKNOWN", magnet_type="UNKNOWN"
+    )
+    _, _, type_result = _pipeline(unknown_type)
+    assert _category(unknown_type) == CATEGORY_UNKNOWN
+    assert type_result["recommended_next_action"]["action_id"] == "RESOLVE_MAGNET_TYPE"
+    assert _pathway(type_result, "direct_magnet_recycling")["status"] == "blocked"
+    assert _pathway(type_result, "rare_earth_recovery")["status"] == "blocked"
+    lab_report = _requirement(type_result, "Obtain a laboratory composition report")
+    assert lab_report is not None
+    assert "unknown" in lab_report["reason"].lower()
+
+
+def test_17_mixed_and_conflicting_declarations_force_sampling_assessment() -> None:
+    mixed = _unverified_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-MIXED", magnet_type="NdFeB+Ferrite"
+    )
+    conflicting = _unverified_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-CONFLICT",
+        magnet_type="NdFeB",
+        magnet_composition="Ferrite",
+    )
+
+    for passport in (mixed, conflicting):
+        assert _category(passport) == CATEGORY_MIXED_OR_UNRESOLVED
+        _, _, result = _pipeline(passport)
+        assert _pathway(result, "further_inspection")["status"] == "recommended"
+        assert _pathway(result, "direct_magnet_recycling")["status"] == "blocked"
+        assert _pathway(result, "rare_earth_recovery")["status"] == "blocked"
+        assert result["recommended_next_action"]["action_id"] == "RESOLVE_MAGNET_TYPE"
+        text = _combined_text(result)
+        assert "representative sampling" in text
+        assert "separation assessment" in text
+        assert "no chemistry-specific" in text
+
+        type_requirement = _requirement(result, "Resolve magnet type")
+        assert type_requirement is not None
+        assert "representative sampling" in type_requirement["reason"].lower()
+
+
+def test_18_laboratory_verified_routes_and_missing_evidence() -> None:
+    for name, magnet_type in (("NDFEB", "NdFeB"), ("SMCO", "SmCo")):
+        record = _lab_record(
+            motor_id=f"MAGNETO-MTR-EXAMPLE-LAB-{name}", magnet_type=magnet_type
+        )
+        _, _, result = _pipeline(record)
+        assert _category(record) == CATEGORY_RARE_EARTH_CANDIDATE
+        assert _pathway(result, "rare_earth_recovery")["status"] == "recommended"
+        assert (
+            _pathway(result, "rare_earth_recovery")["confirmation_status"]
+            == "confirmed_recovery_route"
+        )
+        assert result["recommended_next_action"]["action_id"] == "PROCEED_WITH_CONFIRMED_ROUTE"
+        assert _test(result, "XRF_MATERIAL_ANALYSIS")["status"] == "not_needed"
+        assert _test(result, "XRD_PHASE_ANALYSIS")["status"] == "not_needed"
+
+    ferrite = _lab_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-LAB-FERRITE", magnet_type="Ferrite"
+    )
+    _, _, ferrite_result = _pipeline(ferrite)
+    assert _pathway(ferrite_result, "direct_magnet_recycling")["status"] == "recommended"
+    assert _pathway(ferrite_result, "rare_earth_recovery")["status"] == "not_applicable"
+
+    no_process = _lab_record(motor_id="MAGNETO-MTR-EXAMPLE-NO-PROCESS", with_process=False)
+    _, _, no_process_result = _pipeline(no_process)
+    assert _pathway(no_process_result, "rare_earth_recovery")["status"] == "recommended"
+    assert (
+        _pathway(no_process_result, "rare_earth_recovery")["confirmation_status"]
+        == "recommended_for_assessment"
+    )
+    assert _requirement(no_process_result, "Document process feasibility") is not None
+    assert no_process_result["recommended_next_action"]["action_id"] == "ASSESS_PROCESS_FEASIBILITY"
+
+    missing_evidence = _lab_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-NO-EVIDENCE", evidence_ref=None
+    )
+    _, decision, missing_result = _pipeline(missing_evidence)
+    assert decision["recommended_pathway"] == "further_inspection"
+    assert _pathway(missing_result, "rare_earth_recovery")["status"] == "blocked"
+    assert missing_result["recommended_next_action"]["action_id"] == (
+        "OBTAIN_LABORATORY_COMPOSITION_REPORT"
+    )
+    assert all(
+        entry["confirmation_status"] != "confirmed_recovery_route"
+        for entry in missing_result["recovery_pathways"]
+    )
+
+
+def test_19_demo_records_stay_capped_but_material_uncertainty_is_visible() -> None:
+    fixtures = [
+        _as_demo(_lab_record(motor_id="MAGNETO-MTR-EXAMPLE-DEMO-RARE")),
+        _as_demo(
+            _lab_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-DEMO-FERRITE", magnet_type="Ferrite"
+            )
+        ),
+        _as_demo(
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-DEMO-MIX", magnet_type="NdFeB+Ferrite"
+            )
+        ),
+        _base_record("MAGNETO-MTR-003"),
+    ]
+
+    for passport in fixtures:
+        _, _, result = _pipeline(passport)
+        assert result["scenario"]["kind"] == "demo"
+        assert result["recommended_next_action"]["action_id"] == "CONFIRM_NON_DEMO_RECORD"
+        assert _requirement(result, "Use a real non-demo passport") is not None
+        assert all(
+            entry["confirmation_status"] != "confirmed_recovery_route"
+            for entry in result["recovery_pathways"]
+        )
+
+    demo_rare = _pipeline(fixtures[0])[2]
+    rare_lab_requirement = _requirement(
+        demo_rare, "Obtain a laboratory composition report"
+    )
+    assert rare_lab_requirement is not None
+    assert "ndfeb/smco" in rare_lab_requirement["reason"].lower()
+    assert "demonstrated" not in rare_lab_requirement["reason"].lower()
+
+    demo_non_rare = _pipeline(fixtures[1])[2]
+    non_rare_requirement = _requirement(demo_non_rare, "Resolve magnet type")
+    assert non_rare_requirement is not None
+    assert "ferrite/alnico" in non_rare_requirement["reason"].lower()
+
+
+def test_20_all_pathways_reachable_and_next_action_priority_preserved() -> None:
+    cases = [
+        (
+            _lab_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-REUSE", with_condition=True
+            ),
+            "motor_reuse_remanufacturing",
+        ),
+        (
+            _lab_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-DIRECT", magnet_type="Ferrite"
+            ),
+            "direct_magnet_recycling",
+        ),
+        (
+            _lab_record(motor_id="MAGNETO-MTR-EXAMPLE-RARE"),
+            "rare_earth_recovery",
+        ),
+        (
+            _unverified_record(motor_id="MAGNETO-MTR-EXAMPLE-INSPECT"),
+            "further_inspection",
+        ),
+        (
+            _no_magnet_record(documented=True),
+            "conventional_motor_recycling",
+        ),
+    ]
+    seen: set[str] = set()
+    for passport, expected_pathway in cases:
+        _, _, result = _pipeline(passport)
+        assert _pathway(result, expected_pathway)["status"] == "recommended"
+        seen.add(expected_pathway)
+    assert seen == set(PATHWAY_IDS)
+
+    material_cases = [
+        (
+            _unverified_record(motor_id="MAGNETO-MTR-EXAMPLE-PRIORITY-RARE"),
+            "OBTAIN_LABORATORY_COMPOSITION_REPORT",
+        ),
+        (
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-PRIORITY-NON-RARE",
+                magnet_type="Ferrite",
+            ),
+            "RESOLVE_MAGNET_TYPE",
+        ),
+        (
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-PRIORITY-UNKNOWN",
+                magnet_type="UNKNOWN",
+            ),
+            "RESOLVE_MAGNET_TYPE",
+        ),
+        (
+            _unverified_record(
+                motor_id="MAGNETO-MTR-EXAMPLE-PRIORITY-MIXED",
+                magnet_type="NdFeB+Ferrite",
+            ),
+            "RESOLVE_MAGNET_TYPE",
+        ),
+    ]
+    for passport, expected_action in material_cases:
+        result = _pipeline(passport)[2]
+        assert result["recommended_next_action"]["action_id"] == expected_action
+
+    power_mismatch = _unverified_record(
+        motor_id="MAGNETO-MTR-EXAMPLE-PRIORITY-POWER"
+    )
+    power_mismatch["power_density_w_per_kg"] = 999.9
+    assert _pipeline(power_mismatch)[2]["recommended_next_action"]["action_id"] == (
+        "CORRECT_SPECIFICATIONS"
+    )
+
+    demo_mismatch = _as_demo(power_mismatch)
+    assert _pipeline(demo_mismatch)[2]["recommended_next_action"]["action_id"] == (
+        "CONFIRM_NON_DEMO_RECORD"
+    )

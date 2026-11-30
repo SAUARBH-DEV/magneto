@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell, NAV_SCREENS } from './components/common/AppShell';
 import { DashboardPage } from './components/dashboard/DashboardPage';
-import { DecisionPage } from './components/decision/DecisionPage';
+import { FinalResultsPage } from './components/final/FinalResultsPage';
 import { IdentifyPage } from './components/identify/IdentifyPage';
 import { PassportPage } from './components/passport/PassportPage';
 import { ScreeningPage } from './components/screening/ScreeningPage';
@@ -9,6 +9,7 @@ import { PROVENANCE } from './constants/provenance';
 import { checkApiAvailability, getApiConfig } from './services/apiClient';
 import {
   analyzeQrImage,
+  analyzeQrRecommendations,
   extractNameplateOcr,
   identifyImage,
   scanQrCode,
@@ -17,15 +18,24 @@ import {
 import {
   ALL_OCR_FIELDS,
   applyFieldReviewAction,
+  confirmReviewedDraft,
   createInitialReviewDraft,
+  invalidateOperatorConfirmation,
   normalizeOcrExtractResponse,
 } from './utils/ocrReview';
+import {
+  buildPassportDraft,
+  normalizeVisualIdentification,
+} from './utils/evidenceFusion';
 import {
   computePowerToMassRatio,
   extractNumericInput,
   validatePowerMassInputs,
 } from './utils/powerToMass';
 import { decodeQrFromImageFile } from './utils/qrDecoder';
+import { clearSessionState, loadSessionState, saveSessionState } from './utils/sessionStorage';
+import { normalizeRecommendationForDisplay } from './utils/analyzeNormalizer';
+import { friendlyMessage } from './utils/userMessages';
 
 const IDLE_STATE = { status: 'idle', mode: null, data: null, error: '' };
 
@@ -57,19 +67,46 @@ export default function App() {
   const [qrResetToken, setQrResetToken] = useState(0);
   const [identifyResetToken, setIdentifyResetToken] = useState(0);
 
-  // Honest session counters & deduplicated activity records
-  const [sessionRecords, setSessionRecords] = useState([]);
-  const identifySessionCounter = useRef(1);
-  const qrSessionCounter = useRef(1);
+  // Honest session counters & deduplicated activity records, restored safely after refresh
+  const restoredSessionRef = useRef(null);
+  if (restoredSessionRef.current === null) {
+    restoredSessionRef.current = loadSessionState();
+  }
+  const [sessionRecords, setSessionRecords] = useState(restoredSessionRef.current.sessionRecords);
+  const [lastSuccessfulMotor, setLastSuccessfulMotor] = useState(
+    restoredSessionRef.current.lastSuccessfulMotor,
+  );
+  const identifySessionCounter = useRef(restoredSessionRef.current.nextIdentifyCounter);
+  const qrSessionCounter = useRef(restoredSessionRef.current.nextQrCounter);
+
+  useEffect(() => {
+    saveSessionState({
+      sessionRecords,
+      lastSuccessfulMotor,
+      nextIdentifyCounter: identifySessionCounter.current,
+      nextQrCounter: qrSessionCounter.current,
+    });
+  }, [sessionRecords, lastSuccessfulMotor]);
 
   // Shared analysis result objects from POST /analyze (or mock fallback)
   const [activePassport, setActivePassport] = useState(null);
   const [activeScreening, setActiveScreening] = useState(null);
   const [activeDecision, setActiveDecision] = useState(null);
 
+  // Additive material-aware guidance from POST /analyze/recommendations.
+  // It is request-scoped and never persisted with dashboard session state.
+  const [activeRecommendations, setActiveRecommendations] = useState(null);
+  const [recommendationState, setRecommendationState] = useState(IDLE_STATE);
+  const recommendationRequestRef = useRef(0);
+  const qrAnalysisInFlightRef = useRef(null);
+
   // Non-persistent Nameplate OCR Human Review state inside Motor Workspace (never updates activePassport)
   const [normalizedOcrReview, setNormalizedOcrReview] = useState(null);
   const [ocrReviewDraft, setOcrReviewDraft] = useState(null);
+
+  // Explicit, in-memory passport draft built only from operator-confirmed fields.
+  // It never writes to the stored passport or changes the QR payload.
+  const [passportDraft, setPassportDraft] = useState(null);
 
   // Lifted Manual Power-to-Mass Screening state (retains values across workflow & screen tabs)
   const [powerInput, setPowerInput] = useState('');
@@ -82,6 +119,9 @@ export default function App() {
     message: '',
     ratioWPerKg: null,
   });
+
+  // Operator-supplied Stage 3 observation; never inferred from photos or passport fields.
+  const [coggingObservation, setCoggingObservation] = useState('not_supplied');
 
   useEffect(() => {
     if (!powerEdited) {
@@ -185,19 +225,20 @@ export default function App() {
       if (!prev) return prev;
       const nextFields = { ...prev.fields, [fieldKey]: updatedField };
       const allActed = ALL_OCR_FIELDS.every((def) => nextFields[def.key]?.review_action !== 'pending');
-      return {
+      const stillCompleted = action !== 'reset' && prev.review_completed && allActed;
+      return invalidateOperatorConfirmation({
         ...prev,
-        review_completed: action === 'reset' ? false : prev.review_completed && allActed,
-        review_status_label:
-          prev.review_completed && action !== 'reset' && allActed
-            ? 'Reviewed transcription — still unverified'
-            : allActed
-              ? 'Ready to complete unverified review'
-              : 'Pending human review',
+        review_completed: stillCompleted,
+        review_status_label: stillCompleted
+          ? 'Reviewed transcription — still unverified'
+          : allActed
+            ? 'Ready to complete unverified review'
+            : 'Pending human review',
         completed_at: action === 'reset' ? null : prev.completed_at,
         fields: nextFields,
-      };
+      });
     });
+    setPassportDraft(null);
   };
 
   const handleCompleteOcrReview = () => {
@@ -211,6 +252,24 @@ export default function App() {
       review_status_label: 'Reviewed transcription — still unverified',
       completed_at: new Date().toISOString(),
     }));
+    setPassportDraft(null);
+  };
+
+  /** Explicit confirmation is a deliberate second step after field review. */
+  const handleConfirmOcrReview = () => {
+    if (!ocrReviewDraft || !ocrReviewDraft.review_completed) return;
+    const allActed = ALL_OCR_FIELDS.every(
+      (def) => ocrReviewDraft.fields[def.key]?.review_action !== 'pending',
+    );
+    if (!allActed) return;
+    setOcrReviewDraft((prev) => confirmReviewedDraft(prev));
+    setPassportDraft(null);
+  };
+
+  /** Creates an in-memory draft only; the stored passport and QR payload stay unchanged. */
+  const handleApplyReviewToPassportDraft = () => {
+    if (!ocrReviewDraft?.operator_confirmed) return;
+    setPassportDraft(buildPassportDraft({ passport: activePassport, reviewDraft: ocrReviewDraft }));
   };
 
   const validScreen = NAV_SCREENS.some((s) => s.id === activeScreen) ? activeScreen : 'dashboard';
@@ -226,6 +285,17 @@ export default function App() {
   );
 
   const upsertSessionRecord = (record) => {
+    const succeeded = Boolean(record.countedScanned || record.countedIdentified);
+    if (succeeded && record.subject) {
+      setLastSuccessfulMotor({
+        motorId: record.subject,
+        source: record.action,
+        timestamp: record.timestamp,
+        provenance: record.provenance,
+        isDemo: Boolean(record.isDemo),
+        pathway: record.pathway || null,
+      });
+    }
     setSessionRecords((prev) => {
       const filtered = prev.filter((item) => item.sessionKey !== record.sessionKey);
       return [record, ...filtered];
@@ -244,6 +314,14 @@ export default function App() {
     }
   };
 
+  /** Invalidates any in-flight guidance request and removes its result. */
+  const clearRecommendations = () => {
+    recommendationRequestRef.current += 1;
+    qrAnalysisInFlightRef.current = null;
+    setActiveRecommendations(null);
+    setRecommendationState(IDLE_STATE);
+  };
+
   const handleCheckApi = async () => {
     setApiStatus('checking');
     setApiCheckMessage('');
@@ -257,7 +335,7 @@ export default function App() {
         setApiCheckMessage(err.message);
       } else if (isUnavailableError(err)) {
         setApiStatus('unavailable');
-        setApiCheckMessage(err instanceof Error ? err.message : 'Unable to reach backend API.');
+        setApiCheckMessage(err instanceof Error ? err.message : 'Connection could not be confirmed.');
       } else {
         setApiStatus('available');
         setApiCheckMessage(err instanceof Error ? err.message : 'Backend responded with an HTTP status.');
@@ -286,6 +364,7 @@ export default function App() {
     setNameplateFileError('');
     setOcrState(IDLE_STATE);
     setNormalizedOcrReview(null);
+    setPassportDraft(null);
     setOcrReviewDraft(null);
   };
 
@@ -295,6 +374,7 @@ export default function App() {
     setNameplateFileError('');
     setOcrState(IDLE_STATE);
     setNormalizedOcrReview(null);
+    setPassportDraft(null);
     setOcrReviewDraft(null);
   };
 
@@ -313,6 +393,7 @@ export default function App() {
     if (shouldRunOcr) {
       setOcrState({ status: 'loading', mode: 'ocr_extract', data: null, error: '' });
       setNormalizedOcrReview(null);
+      setPassportDraft(null);
       setOcrReviewDraft(null);
     }
 
@@ -335,14 +416,25 @@ export default function App() {
     if (imgSettled) {
       if (imgSettled.ok) {
         syncApiAvailability('ok');
-        nextImgState = { status: 'success', mode: null, data: imgSettled.data, error: '' };
+        const visual = normalizeVisualIdentification({ response: imgSettled.data });
+        nextImgState = {
+          status: visual.status === 'IDENTIFIED'
+            ? 'success'
+            : visual.serviceUnavailable
+              ? 'unavailable'
+              : 'inconclusive',
+          mode: 'photo_qr',
+          data: visual,
+          error: '',
+        };
       } else {
         syncApiAvailability('error', imgSettled.err);
+        const visual = normalizeVisualIdentification({ error: imgSettled.err });
         nextImgState = {
-          status: isUnavailableError(imgSettled.err) ? 'unavailable' : 'error',
-          mode: null,
-          data: null,
-          error: imgSettled.err?.message || 'Motor image identification failed.',
+          status: visual.serviceUnavailable ? 'unavailable' : 'inconclusive',
+          mode: 'photo_qr',
+          data: visual,
+          error: '',
         };
       }
       setMotorIdState(nextImgState);
@@ -362,6 +454,7 @@ export default function App() {
             error: rawOcr.message || 'Nameplate OCR extraction could not read fields from this image.',
           };
           setNormalizedOcrReview(null);
+          setPassportDraft(null);
           setOcrReviewDraft(null);
         } else {
           const normalized = normalizeOcrExtractResponse(rawOcr);
@@ -421,7 +514,7 @@ export default function App() {
           status: isUnavailableError(ocrSettled.err) ? 'unavailable' : 'error',
           mode: 'ocr_extract',
           data: null,
-          error: ocrSettled.err?.message || 'POST /ocr/extract request failed.',
+          error: ocrSettled.err?.message || 'Nameplate reading could not be completed.',
         };
       }
       setOcrState(nextOcrState);
@@ -440,7 +533,8 @@ export default function App() {
 
     const hasValidSuccess = imgSucceeded || ocrSucceeded;
     const subjectParts = [];
-    if (imgSucceeded && nextImgState.data.motorType) subjectParts.push(nextImgState.data.motorType);
+    if (imgSucceeded && nextImgState.data.motorId) subjectParts.push(nextImgState.data.motorId);
+    else if (imgSucceeded && nextImgState.data.motorType) subjectParts.push(nextImgState.data.motorType);
     else if (motorFile) subjectParts.push(motorFile.name);
     if (ocrSucceeded && nextNormalizedOcr?.fields?.model && !nextNormalizedOcr.fields.model.isUnknown) {
       subjectParts.push(String(nextNormalizedOcr.fields.model.value));
@@ -451,7 +545,7 @@ export default function App() {
     const provenance = ocrSucceeded
       ? nextOcrState.data.provenance || PROVENANCE.OCR_EXTRACTED
       : imgSucceeded
-        ? nextImgState.data.provenance || PROVENANCE.ESTIMATED
+        ? nextImgState.data.provenance || PROVENANCE.UNKNOWN
         : PROVENANCE.UNKNOWN;
 
     upsertSessionRecord({
@@ -466,6 +560,7 @@ export default function App() {
       countedIdentified: hasValidSuccess,
       countedPassportAvailable: false,
       countedPending: hasValidSuccess,
+      pathway: null,
     });
   };
 
@@ -479,12 +574,14 @@ export default function App() {
     setMotorIdState(IDLE_STATE);
     setOcrState(IDLE_STATE);
     setNormalizedOcrReview(null);
+    setPassportDraft(null);
     setOcrReviewDraft(null);
   };
 
   // --- QR Upload + /analyze Workflow ---
   const handleSelectQrFile = (file) => {
     qrSessionCounter.current += 1;
+    clearRecommendations();
     setQrFile(file);
     setQrFileError('');
     setQrValidationError('');
@@ -501,6 +598,7 @@ export default function App() {
 
   const handleRemoveQrFile = () => {
     qrSessionCounter.current += 1;
+    clearRecommendations();
     setQrFile(null);
     setQrFileError('');
     setQrValidationError('');
@@ -510,8 +608,61 @@ export default function App() {
 
   const handleChangeQrPayload = (val) => {
     qrSessionCounter.current += 1;
+    clearRecommendations();
     setQrPayloadInput(val);
     setQrValidationError('');
+  };
+
+  /** Requests additive guidance once and rejects late or mismatched results. */
+  const loadRecommendationsForScan = async ({ file, motorId, requestToken }) => {
+    try {
+      const raw = await analyzeQrRecommendations({ file });
+      if (requestToken !== recommendationRequestRef.current) return;
+
+      const expectedId = String(motorId || '').trim();
+      if (!expectedId || String(raw.motor_id || '').trim() !== expectedId) {
+        setActiveRecommendations(null);
+        setRecommendationState({
+          status: 'error',
+          mode: 'recommendations',
+          data: null,
+          error: 'Guidance did not match this motor and was not shown.',
+        });
+        return;
+      }
+
+      const normalized = normalizeRecommendationForDisplay(raw);
+      if (!normalized) {
+        setActiveRecommendations(null);
+        setRecommendationState({
+          status: 'error',
+          mode: 'recommendations',
+          data: null,
+          error: 'Material guidance was incomplete and was not shown.',
+        });
+        return;
+      }
+
+      syncApiAvailability('ok');
+      setActiveRecommendations(normalized);
+      setRecommendationState({ status: 'success', mode: 'recommendations', data: normalized, error: '' });
+    } catch (err) {
+      if (requestToken !== recommendationRequestRef.current) return;
+      syncApiAvailability('error', err);
+      const unavailable = isUnavailableError(err) || err?.code === 'DEMO_UNAVAILABLE';
+      setActiveRecommendations(null);
+      setRecommendationState({
+        status: unavailable ? 'unavailable' : 'error',
+        mode: 'recommendations',
+        data: null,
+        error: friendlyMessage(
+          err?.message,
+          unavailable
+            ? 'Material guidance is unavailable for this scan.'
+            : 'Material guidance could not be loaded for this motor.',
+        ),
+      });
+    }
   };
 
   /**
@@ -519,24 +670,31 @@ export default function App() {
    * Populates Passport, Screening, and Decision states without navigating away.
    */
   const handleAnalyzeQrImage = async (overrideFile = null, detectedText = '') => {
-    if (qrState.status === 'loading') return;
     const targetFile = overrideFile || qrFile;
     if (!targetFile) {
-      setQrValidationError('Upload or capture a QR image file to submit to /analyze.');
+      setQrValidationError('Upload or capture a QR image file to scan.');
       return;
     }
+    // Ignore repeat clicks for the same file, but allow a newly selected scan
+    // to supersede one that is still in flight.
+    if (qrAnalysisInFlightRef.current?.file === targetFile) return;
 
     setQrValidationError('');
     const { useMockData } = getApiConfig();
     const sessionKey = `analyze-${qrSessionCounter.current}`;
+    const requestToken = ++recommendationRequestRef.current;
+    qrAnalysisInFlightRef.current = { file: targetFile, token: requestToken };
 
     setActivePassport(null);
     setActiveScreening(null);
     setActiveDecision(null);
+    setActiveRecommendations(null);
+    setRecommendationState({ status: 'loading', mode: 'recommendations', data: null, error: '' });
     setQrState({ status: 'loading', mode: 'analyze', data: null, error: '' });
 
     try {
       const response = await analyzeQrImage({ file: targetFile });
+      if (requestToken !== recommendationRequestRef.current) return;
       syncApiAvailability('ok');
 
       const passport = response.passport || null;
@@ -588,14 +746,26 @@ export default function App() {
         countedIdentified: false,
         countedPassportAvailable: Boolean(passport),
         countedPending: verificationStatus !== PROVENANCE.INDEPENDENTLY_VERIFIED,
+        pathway: decision?.recommended_pathway || null,
       });
+
+      await loadRecommendationsForScan({ file: targetFile, motorId, requestToken });
+      if (qrAnalysisInFlightRef.current?.token === requestToken) {
+        qrAnalysisInFlightRef.current = null;
+      }
     } catch (err) {
+      if (requestToken !== recommendationRequestRef.current) return;
+      if (qrAnalysisInFlightRef.current?.token === requestToken) {
+        qrAnalysisInFlightRef.current = null;
+      }
       syncApiAvailability('error', err);
+      setActiveRecommendations(null);
+      setRecommendationState(IDLE_STATE);
       setQrState({
         status: isUnavailableError(err) ? 'unavailable' : 'error',
         mode: 'analyze',
         data: null,
-        error: err instanceof Error ? err.message : 'Failed to analyze QR image via /analyze.',
+        error: err instanceof Error ? err.message : 'QR scan could not be completed.',
       });
     }
   };
@@ -610,12 +780,13 @@ export default function App() {
 
     const resolvedPayload = qrPayloadInput.trim();
     if (!resolvedPayload) {
-      setQrValidationError('Enter a QR payload string for payload lookup.');
+      setQrValidationError('Enter the QR code text to look up.');
       return;
     }
 
     const { useMockData } = getApiConfig();
     const sessionKey = `qr-${qrSessionCounter.current}`;
+    clearRecommendations();
     setActivePassport(null);
     setActiveScreening(null);
     setActiveDecision(null);
@@ -658,7 +829,7 @@ export default function App() {
         status: isUnavailableError(err) ? 'unavailable' : 'error',
         mode: 'payload',
         data: null,
-        error: err instanceof Error ? err.message : 'QR payload lookup failed.',
+        error: err instanceof Error ? err.message : 'QR code text lookup could not be completed.',
       });
     }
   };
@@ -666,6 +837,7 @@ export default function App() {
   const handleLiveQrDetected = ({ payload, file }) => {
     if (!file) return;
     qrSessionCounter.current += 1;
+    clearRecommendations();
     setQrFile(file);
     setQrFileError('');
     setLocalDecodedQrText(payload || '');
@@ -675,6 +847,7 @@ export default function App() {
 
   const handleResetQr = () => {
     qrSessionCounter.current += 1;
+    clearRecommendations();
     setQrResetToken((n) => n + 1);
     setQrFile(null);
     setQrFileError('');
@@ -685,6 +858,50 @@ export default function App() {
     setActivePassport(null);
     setActiveScreening(null);
     setActiveDecision(null);
+  };
+
+  /** Clears only real app-generated session data; no stats are inferred or invented. */
+  const handleResetDemoSession = () => {
+    clearSessionState();
+    setSessionRecords([]);
+    setLastSuccessfulMotor(null);
+    identifySessionCounter.current = 1;
+    qrSessionCounter.current = 1;
+    clearRecommendations();
+
+    setQrResetToken((n) => n + 1);
+    setIdentifyResetToken((n) => n + 1);
+    setMotorFile(null);
+    setMotorFileError('');
+    setNameplateFile(null);
+    setNameplateFileError('');
+    setMotorIdState(IDLE_STATE);
+    setOcrState(IDLE_STATE);
+    setQrFile(null);
+    setQrFileError('');
+    setLocalDecodedQrText('');
+    setQrPayloadInput('');
+    setQrValidationError('');
+    setQrState(IDLE_STATE);
+    setNormalizedOcrReview(null);
+    setPassportDraft(null);
+    setOcrReviewDraft(null);
+    setActivePassport(null);
+    setActiveScreening(null);
+    setActiveDecision(null);
+    setPowerEdited(false);
+    setMassEdited(false);
+    setPowerInput('');
+    setMassInput('');
+    setPowerMassValidationError('');
+    setPowerMassAssessState({ status: 'idle', message: '', ratioWPerKg: null });
+    setCoggingObservation('not_supplied');
+  };
+
+  /** Opens a specific stage directly instead of always landing on Stage 1. */
+  const openWorkspaceStage = (stageId) => {
+    setWorkspaceWorkflow(stageId);
+    setActiveScreen('identify');
   };
 
   const workspaceProps = {
@@ -707,14 +924,19 @@ export default function App() {
     activePassport,
     activeScreening,
     activeDecision,
+    activeRecommendations,
+    recommendationState,
     normalizedOcr: normalizedOcrReview,
     ocrReviewDraft,
+    passportDraft,
     powerInput,
     massInput,
     powerEdited,
     massEdited,
     assessState: powerMassAssessState,
     validationError: powerMassValidationError,
+    coggingObservation,
+    onCoggingChange: setCoggingObservation,
     onSelectMotorFile: handleSelectMotorFile,
     onMotorFileError: (err) => {
       setMotorFile(null);
@@ -748,11 +970,17 @@ export default function App() {
     onResetIdentification: handleResetIdentification,
     onOcrReviewFieldAction: handleOcrReviewFieldAction,
     onCompleteOcrReview: handleCompleteOcrReview,
+    onConfirmOperatorReview: handleConfirmOcrReview,
+    onApplyReviewToPassportDraft: handleApplyReviewToPassportDraft,
     onChangePower: handleChangePowerInput,
     onChangeMass: handleChangeMassInput,
     onAssessMotor: handleAssessManualPowerToMass,
     onResetManualScreening: handleResetPowerToMass,
   };
+
+  // Final Results mirrors the workspace's manual-screening precedence without mutating /analyze state.
+  const finalScreening = powerMassAssessState.data?.screening || activeScreening;
+  const finalDecision = powerMassAssessState.data?.decision || activeDecision;
 
   return (
     <AppShell
@@ -766,12 +994,17 @@ export default function App() {
         <DashboardPage
           summary={summary}
           recentActivity={sessionRecords}
+          lastSuccessfulMotor={lastSuccessfulMotor}
           activePassport={activePassport}
           activeScreening={activeScreening}
           activeDecision={activeDecision}
+          activeRecommendations={activeRecommendations}
+          recommendationState={recommendationState}
           motorIdState={motorIdState}
           ocrState={ocrState}
           onNavigate={setActiveScreen}
+          onOpenWorkspaceStage={openWorkspaceStage}
+          onResetSession={handleResetDemoSession}
         />
       )}
 
@@ -783,6 +1016,7 @@ export default function App() {
           qrState={qrState}
           motorIdState={motorIdState}
           ocrState={ocrState}
+          passportDraft={passportDraft}
           onNavigate={setActiveScreen}
         />
       )}
@@ -792,17 +1026,28 @@ export default function App() {
           screening={activeScreening}
           passport={activePassport}
           decision={activeDecision}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={setActiveScreen}
         />
       )}
 
       {validScreen === 'decision' && (
-        <DecisionPage
-          decision={activeDecision}
+        <FinalResultsPage
           passport={activePassport}
-          screening={activeScreening}
-          qrState={qrState}
+          screening={finalScreening}
+          decision={finalDecision}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
+          motorIdState={motorIdState}
+          ocrState={ocrState}
+          normalizedOcr={normalizedOcrReview}
+          ocrReviewDraft={ocrReviewDraft}
+          coggingObservation={coggingObservation}
+          powerInput={powerInput}
+          massInput={massInput}
+          assessState={powerMassAssessState}
           onNavigate={setActiveScreen}
         />
       )}

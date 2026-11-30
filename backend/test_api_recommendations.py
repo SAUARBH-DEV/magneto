@@ -34,6 +34,7 @@ for path in (str(SRC_DIR), str(PROJECT_DIR)):
 import main as main_module  # noqa: E402
 import ocr.ocr as ocr_module  # noqa: E402
 from main import app  # noqa: E402
+from material_profile import resolve_material_profile  # noqa: E402
 from passport_lookup import DEFAULT_PASSPORT_PATH, lookup_passport  # noqa: E402
 
 client = TestClient(app)
@@ -389,4 +390,52 @@ def test_18_identify_ocr_and_manual_endpoints_remain_unaffected(
         "screening",
         "decision",
         "provenance",
+    }
+
+
+def test_19_all_ten_demo_passports_keep_contract_and_material_summary() -> None:
+    expected_pathways = {
+        "MAGNETO-MTR-001": "RARE_EARTH_CANDIDATE",
+        "MAGNETO-MTR-002": "RARE_EARTH_CANDIDATE",
+        "MAGNETO-MTR-003": "NO_PERMANENT_MAGNET",
+        "MAGNETO-MTR-004": "RARE_EARTH_CANDIDATE",
+        "MAGNETO-MTR-005": "NON_RARE_EARTH_MAGNET",
+        "MAGNETO-MTR-006": "RARE_EARTH_CANDIDATE",
+        "MAGNETO-MTR-007": "UNKNOWN",
+        "MAGNETO-MTR-008": "RARE_EARTH_CANDIDATE",
+        "MAGNETO-MTR-009": "UNKNOWN",
+        "MAGNETO-MTR-010": "NON_RARE_EARTH_MAGNET",
+    }
+
+    for motor_id, expected_category in expected_pathways.items():
+        body = _post(motor_id)
+        passport = lookup_passport(motor_id)
+        category = resolve_material_profile(passport)["category"]
+
+        assert tuple(body) == EXPECTED_TOP_LEVEL_KEYS
+        assert category == expected_category
+        assert (
+            f"material profile {expected_category};"
+            in body["motor_assessment"]["decision_summary"]["summary"]
+        )
+        assert body["scenario"]["is_demo"] is True
+        assert all(
+            entry["confirmation_status"] != "confirmed_recovery_route"
+            for entry in body["recovery_pathways"]
+        )
+        assert body["recommended_next_action"]["action_id"] == "CONFIRM_NON_DEMO_RECORD"
+
+
+def test_20_api_pathway_and_test_vocabularies_are_unchanged() -> None:
+    body = _post("MAGNETO-MTR-005")
+
+    assert tuple(entry["test_id"] for entry in body["recommended_tests"]) == EXPECTED_TEST_IDS
+    assert tuple(
+        entry["pathway_id"] for entry in body["recovery_pathways"]
+    ) == EXPECTED_PATHWAY_IDS
+    assert _pathway_entry(body, "rare_earth_recovery")["status"] == "blocked"
+    assert set(body["recommended_next_action"]) == {
+        "action_id",
+        "title",
+        "explanation",
     }

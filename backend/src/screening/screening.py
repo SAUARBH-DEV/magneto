@@ -16,8 +16,11 @@ import copy
 import math
 from typing import Any
 
+from material_profile import resolve_material_profile
+
 SCREENING_VERSION = "0.1.0"
 SCREENING_STATUS = "inconclusive"
+MATERIAL_PROFILE_RULE_ID = "MATERIAL_PROFILE"
 
 # Copied verbatim from scripts/migrate_passports.py (canonical REQUIRED_FIELDS).
 REQUIRED_FIELDS: tuple[str, ...] = (
@@ -80,6 +83,7 @@ _COGGING_VALUES = frozenset(
 )
 
 __all__ = [
+    "MATERIAL_PROFILE_RULE_ID",
     "REQUIRED_FIELDS",
     "SCREENING_STATUS",
     "SCREENING_VERSION",
@@ -383,6 +387,40 @@ def _overall_tier(
     return "unknown"
 
 
+def _material_evidence_tier(profile: dict[str, Any]) -> str:
+    """Report only evidence the material profile itself actually supports."""
+    if profile["laboratory_verified"]:
+        return "laboratory_verified"
+    state = profile["evidence_state"]
+    if state == "NOT_APPLICABLE":
+        return "not_applicable"
+    if state == "UNKNOWN":
+        return "unknown"
+    return "unverified"
+
+
+def _material_profile_finding(
+    passport: dict[str, Any],
+) -> tuple[dict[str, Any], str]:
+    """Report the resolver's material scenario without claiming chemistry proof."""
+    profile = resolve_material_profile(passport)
+    interpretation = (
+        f"Material profile: {profile['category']}. {profile['reason']} "
+        "Screening reports the stored material scenario only; this is a "
+        "preliminary assessment, not laboratory confirmation. Motor topology, "
+        "cogging, power density, QR codes, OCR, and photographs were not used "
+        "to infer chemistry."
+    )
+    finding = _finding(
+        MATERIAL_PROFILE_RULE_ID,
+        profile["source_fields"],
+        profile,
+        interpretation,
+        _material_evidence_tier(profile),
+    )
+    return finding, interpretation
+
+
 def screen_passport(passport: dict) -> dict:
     """Return a deterministic, additive screening result for one passport.
 
@@ -451,6 +489,9 @@ def screen_passport(passport: dict) -> dict:
 
     presence_finding, presence_text = _magnet_presence_finding(passport, overall_tier)
     findings.append(presence_finding)
+
+    material_finding, material_text = _material_profile_finding(passport)
+    findings.append(material_finding)
 
     composition_value = {
         "permitted": permitted,
@@ -589,7 +630,14 @@ def screen_passport(passport: dict) -> dict:
         f"{overall_tier}."
     )
     explanation_parts.extend(
-        [power_text, topology_text, presence_text, composition_text, cogging_text]
+        [
+            power_text,
+            topology_text,
+            presence_text,
+            material_text,
+            composition_text,
+            cogging_text,
+        ]
     )
     explanation_parts.append(
         f"Completeness is {core_present}/{len(REQUIRED_FIELDS)} factual core fields; "

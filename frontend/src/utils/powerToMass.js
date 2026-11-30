@@ -22,7 +22,7 @@ export function validatePowerMassInputs(powerStr, massStr) {
   if (!pTrim && !mTrim) {
     return {
       valid: false,
-      error: 'Enter Rated Power (kW) and Motor Mass (kg) to calculate specific power / power-to-mass ratio.',
+      error: 'Enter rated power and motor mass to assess the motor.',
     };
   }
   if (!pTrim) {

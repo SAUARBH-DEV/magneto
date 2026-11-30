@@ -10,7 +10,9 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
+import { STAGE_LABELS } from '../../constants/stages';
 import { getApiConfig } from '../../services/apiClient';
+import { friendlyMessage } from '../../utils/userMessages';
 
 export const NAV_SCREENS = [
   {
@@ -21,48 +23,48 @@ export const NAV_SCREENS = [
   },
   {
     id: 'identify',
-    label: 'Motor Workspace',
-    title: 'Motor Identification & QR Workspace',
+    label: STAGE_LABELS.stage1,
+    title: STAGE_LABELS.stage1,
     icon: Camera,
   },
   {
     id: 'passport',
-    label: 'Material Passport',
-    title: 'Digital Material Passport',
+    label: STAGE_LABELS.stage2,
+    title: STAGE_LABELS.stage2,
     icon: FileBadge2,
   },
   {
     id: 'screening',
-    label: 'Screening',
-    title: 'Preliminary Passport-Based Screening',
+    label: STAGE_LABELS.stage3,
+    title: STAGE_LABELS.stage3,
     icon: Gauge,
   },
   {
     id: 'decision',
-    label: 'Recycling Decision',
-    title: 'Recovery Decision Support',
+    label: 'Final Results',
+    title: 'Combined Operator Results',
     icon: GitMerge,
   },
 ];
 
 const API_BADGE_STYLES = {
   unchecked: {
-    label: 'API MODE',
+    label: 'Not checked',
     classes: 'border-slate-700 bg-slate-900 text-slate-300',
     dot: 'bg-slate-400',
   },
   checking: {
-    label: 'API CHECKING',
+    label: 'Checking…',
     classes: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
     dot: 'bg-sky-400 animate-pulse',
   },
   available: {
-    label: 'API AVAILABLE',
+    label: 'Connected',
     classes: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
     dot: 'bg-emerald-400',
   },
   unavailable: {
-    label: 'API UNAVAILABLE',
+    label: 'Connection issue',
     classes: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
     dot: 'bg-rose-400',
   },
@@ -77,13 +79,13 @@ export function AppShell({
   children,
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { baseUrl, useMockData } = getApiConfig();
+  const { useMockData } = getApiConfig();
 
   const currentMeta = NAV_SCREENS.find((s) => s.id === activeScreen) || NAV_SCREENS[0];
 
   const badge = useMockData
     ? {
-        label: 'DEMO / MOCK DATA',
+        label: 'Demo mode',
         classes: 'border-orange-500/40 bg-orange-500/10 text-orange-300',
         dot: 'bg-orange-400',
       }
@@ -112,7 +114,7 @@ export function AppShell({
                 Magnet Passport India
               </div>
               <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
-                REE Traceability
+                Magnet Traceability
               </div>
             </div>
           </button>
@@ -130,7 +132,7 @@ export function AppShell({
         {/* Navigation Links */}
         <nav aria-label="Primary Sidebar Navigation" className="space-y-1 px-3 py-4">
           <div className="px-2 pb-1.5 font-mono text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-            Workspace
+            Operator screens
           </div>
           {NAV_SCREENS.map((item) => {
             const Icon = item.icon;
@@ -141,6 +143,7 @@ export function AppShell({
                 type="button"
                 onClick={() => handleSelectScreen(item.id)}
                 aria-current={isActive ? 'page' : undefined}
+                title={item.title}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
                   isActive
                     ? 'border border-orange-500/30 bg-orange-600/15 text-orange-300'
@@ -151,7 +154,7 @@ export function AppShell({
                   className={`h-4 w-4 shrink-0 ${isActive ? 'text-orange-400' : 'text-slate-500'}`}
                   aria-hidden="true"
                 />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate" title={item.label}>{item.label}</span>
               </button>
             );
           })}
@@ -162,7 +165,7 @@ export function AppShell({
       <div className="border-t border-slate-800/90 p-3">
         <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 font-mono text-[10px] text-slate-400">
           <div className="font-semibold text-slate-300">Team Magneto · NIT-AP</div>
-          <div className="mt-0.5 text-slate-500">CEN/TS 18263:2026 UI</div>
+          <div className="mt-0.5 text-slate-500">Three-stage screening workflow</div>
         </div>
       </div>
     </div>
@@ -216,7 +219,6 @@ export function AppShell({
             {/* Mode & API Availability Indicator */}
             <div className="flex flex-wrap items-center gap-2">
               <span
-                title={`Target FastAPI URL: ${baseUrl}`}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium ${badge.classes}`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} aria-hidden="true" />
@@ -234,7 +236,7 @@ export function AppShell({
                     className={`h-3 w-3 ${apiStatus === 'checking' ? 'animate-spin' : ''}`}
                     aria-hidden="true"
                   />
-                  <span>Check API</span>
+                  <span>Check connection</span>
                 </button>
               )}
             </div>
@@ -242,7 +244,12 @@ export function AppShell({
 
           {!useMockData && apiCheckMessage && (
             <div className="border-t border-slate-800 bg-slate-900/90 px-4 py-1.5 font-mono text-[11px] text-slate-300 sm:px-6">
-              {apiCheckMessage}
+              {friendlyMessage(
+                apiCheckMessage,
+                apiStatus === 'available'
+                  ? 'Connection is working.'
+                  : 'Connection could not be confirmed.',
+              )}
             </div>
           )}
         </header>

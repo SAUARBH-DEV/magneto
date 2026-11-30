@@ -1,4 +1,5 @@
-import { Calculator, Camera, QrCode } from 'lucide-react';
+import { ArrowRight, Calculator, Camera, QrCode } from 'lucide-react';
+import { STAGE_LABELS, SUPPORTING_CHECK_LABEL } from '../../constants/stages';
 import { computePowerToMassRatio, validatePowerMassInputs } from '../../utils/powerToMass';
 import { MotorIdentificationWorkflowPage } from './MotorIdentificationWorkflowPage';
 import { PowerToMassWorkflowPage } from './PowerToMassWorkflowPage';
@@ -7,26 +8,26 @@ import { QrWorkflowPage } from './QrWorkflowPage';
 const WORKFLOW_TABS = [
   {
     id: 'qr',
-    step: '01',
-    title: 'QR Scanner & Passport',
-    shortLabel: 'QR Workflow',
-    subtitle: 'QR camera, upload, lookup & /analyze output',
+    step: STAGE_LABELS.stage1,
+    title: 'QR Scan & Motor Identification',
+    shortLabel: 'Stage 1',
+    subtitle: 'Scan a code or enter its text to identify the motor',
     icon: QrCode,
   },
   {
     id: 'identification',
-    step: '02',
-    title: 'Motor Identification',
-    shortLabel: 'Image + Nameplate OCR',
-    subtitle: 'Motor photo, nameplate OCR & human review',
+    step: SUPPORTING_CHECK_LABEL,
+    title: 'Motor Photo & Nameplate Review',
+    shortLabel: 'Supporting check',
+    subtitle: 'Photo and nameplate text support Stage 1 identification',
     icon: Camera,
   },
   {
     id: 'power_to_mass',
-    step: '03',
-    title: 'Manual Power-to-Mass',
-    shortLabel: 'Manual Screening',
-    subtitle: 'Rated kW & mass kg specific power fallback',
+    step: STAGE_LABELS.stage3,
+    title: 'Physical Screening',
+    shortLabel: 'Stage 3',
+    subtitle: 'Motor inspection, magnet presence and available information',
     icon: Calculator,
   },
 ];
@@ -44,6 +45,7 @@ export function MotorWorkspace(props) {
   const {
     activeWorkflow = 'qr',
     onChangeWorkflow,
+    onOpenDecision,
     activePassport,
     ocrState,
     powerInput,
@@ -51,7 +53,6 @@ export function MotorWorkspace(props) {
   } = props;
 
   const currentTab = WORKFLOW_TABS.find((t) => t.id === activeWorkflow) || WORKFLOW_TABS[0];
-  const currentIndex = WORKFLOW_TABS.findIndex((t) => t.id === currentTab.id);
 
   const manualCheck = validatePowerMassInputs(powerInput, massInput);
   const manualRatio = manualCheck.valid
@@ -61,7 +62,7 @@ export function MotorWorkspace(props) {
   const getTabBadge = (tabId) => {
     if (tabId === 'qr' && activePassport) return 'Loaded';
     if (tabId === 'identification' && ocrState?.status === 'success') return 'OCR Ready';
-    if (tabId === 'power_to_mass' && manualRatio !== null) return `${manualRatio} W/kg`;
+    if (tabId === 'power_to_mass' && manualRatio !== null) return 'Ready';
     return null;
   };
 
@@ -78,17 +79,27 @@ export function MotorWorkspace(props) {
               data-testid="active-workflow-indicator"
               className="inline-flex items-center gap-1.5 rounded-md border border-orange-500/40 bg-orange-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-orange-300"
             >
-              <span>
-                Workflow {currentIndex + 1} of {WORKFLOW_TABS.length}
-              </span>
+              <span>{currentTab.step}</span>
               <span aria-hidden="true">·</span>
               <span>{currentTab.title}</span>
             </span>
           </div>
 
-          <span className="font-mono text-[11px] text-slate-400">
-            Left: Inputs &amp; Screening · Right: Outputs &amp; Recycling Decision
-          </span>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="hidden font-mono text-[11px] text-slate-400 sm:inline">
+              Three stages remain active · results are combined at the end
+            </span>
+            {onOpenDecision && (
+              <button
+                type="button"
+                onClick={() => onOpenDecision()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-orange-500/40 bg-orange-500/10 px-3 py-1.5 font-mono text-[11px] font-semibold text-orange-200 transition-colors hover:border-orange-400 hover:bg-orange-500/20"
+              >
+                View Final Results
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
         <nav
@@ -131,7 +142,7 @@ export function MotorWorkspace(props) {
                         isActive ? 'text-orange-300' : 'text-slate-500'
                       }`}
                     >
-                      Step {tab.step}
+                      {tab.step}
                     </span>
                     {statusPill && (
                       <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-300">

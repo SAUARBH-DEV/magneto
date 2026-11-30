@@ -5,6 +5,11 @@ results. It performs no I/O, has no network or clock access, never mutates its
 inputs, and does not repeat screening or decision calculations. It only builds
 the additive recommendation response defined by the frozen Task 9.2D contract.
 
+The centralized material-profile resolver is the only material classifier used
+here. Its category drives test applicability, pathway eligibility, verification
+requirements, and next-action priority without changing the frozen output
+vocabularies.
+
 Scientific boundaries are intentional:
 
 * topology, cogging, declared/OCR/manual values, and specific power never
@@ -21,6 +26,16 @@ from __future__ import annotations
 import copy
 import math
 from typing import Any
+
+from material_profile import (
+    CATEGORY_IDS,
+    CATEGORY_MIXED_OR_UNRESOLVED,
+    CATEGORY_NO_PERMANENT_MAGNET,
+    CATEGORY_NON_RARE_EARTH_MAGNET,
+    CATEGORY_RARE_EARTH_CANDIDATE,
+    CATEGORY_UNKNOWN,
+    resolve_material_profile,
+)
 
 OUTPUT_KEYS: tuple[str, ...] = (
     "motor_id",
@@ -103,10 +118,15 @@ _DECISION_KEYS: tuple[str, ...] = (
     "decision_explanation",
     "demo_data_warning",
 )
-_SENTINELS = frozenset({"UNKNOWN", "UNVERIFIED", "NOT_APPLICABLE"})
 _UNRESOLVED_PRESENCE = frozenset({"UNKNOWN", "UNVERIFIED"})
-_RARE_EARTH_TYPES = frozenset({"NDFEB", "ND-FEB", "SMCO"})
-_NON_RARE_EARTH_TYPES = frozenset({"FERRITE", "ALNICO", "CERAMIC", "OTHER"})
+
+_MATERIAL_CLASS_BY_CATEGORY = {
+    CATEGORY_RARE_EARTH_CANDIDATE: "rare_earth",
+    CATEGORY_NON_RARE_EARTH_MAGNET: "non_rare_earth",
+    CATEGORY_NO_PERMANENT_MAGNET: "no_magnet",
+    CATEGORY_UNKNOWN: "unknown",
+    CATEGORY_MIXED_OR_UNRESOLVED: "mixed_or_unresolved",
+}
 
 _DEFAULT_SAMPLE_ACCESS = {
     "status": "unknown",
@@ -202,7 +222,9 @@ _ACTION_CONTENT = {
     "RESOLVE_MAGNET_TYPE": (
         "Resolve magnet type",
         "Resolve the magnet type from evidence; do not infer it from motor "
-        "class, cogging, or specific power.",
+        "class, cogging, or specific power. For mixed or conflicting "
+        "declarations, inspect heterogeneity and define a representative "
+        "sampling and separation strategy.",
     ),
     "RUN_COGGING_TEST": (
         "Run a cogging test",
@@ -211,8 +233,11 @@ _ACTION_CONTENT = {
     ),
     "OBTAIN_LABORATORY_COMPOSITION_REPORT": (
         "Obtain a laboratory composition report",
-        "Laboratory-confirmed composition with an evidence reference is "
-        "required before a material recovery route can be selected.",
+        "For an NdFeB/SmCo rare-earth candidate, obtain laboratory composition "
+        "verification with provenance and an evidence reference before a "
+        "recovery route can be confirmed. XRF/XRD or ICP-OES/ICP-MS may be "
+        "appropriate depending on sample access and analytical purpose; none "
+        "is automatically required for every motor.",
     ),
     "ASSESS_PROCESS_FEASIBILITY": (
         "Assess process feasibility",
@@ -233,7 +258,9 @@ _ACTION_CONTENT = {
     "VISUAL_INSPECTION": (
         "Perform visual inspection",
         "Collect reviewed exterior identity, label, and access observations "
-        "as the next non-invasive evidence step.",
+        "as the next non-invasive evidence step. For a documented no-magnet "
+        "motor, also confirm construction consistency before conventional "
+        "recycling assessment.",
     ),
     "PROCEED_WITH_CONFIRMED_ROUTE": (
         "Proceed with confirmed recovery route",
@@ -445,15 +472,6 @@ def _is_other_unresolved_presence(presence: Any) -> bool:
     )
 
 
-def _material_class(magnet_type: Any) -> str:
-    key = magnet_type.strip().upper() if isinstance(magnet_type, str) else ""
-    if key in _RARE_EARTH_TYPES:
-        return "rare_earth"
-    if key in _NON_RARE_EARTH_TYPES:
-        return "non_rare_earth"
-    return "unrecognized"
-
-
 def _state(
     passport: dict[str, Any],
     screening_result: dict[str, Any],
@@ -465,6 +483,12 @@ def _state(
     findings = screening_result["screening_findings"]
     decision_findings = decision_result["decision_findings"]
     evidence_quality = screening_result["evidence_quality"]
+
+    material_profile = resolve_material_profile(passport)
+    material_category = material_profile["category"]
+    if material_category not in CATEGORY_IDS:
+        raise ValueError("Material profile returned an unsupported category.")
+    material_class = _MATERIAL_CLASS_BY_CATEGORY[material_category]
 
     is_demo = (
         passport.get("data_source") == "demo_record"
@@ -491,7 +515,12 @@ def _state(
     gate_finding = _finding(decision_findings, "DEC_COMPOSITION_GATE")
     gate_value = gate_finding.get("value") if gate_finding else None
     gate_value = gate_value if isinstance(gate_value, dict) else {}
-    composition_open = gate_value.get("permitted") is True and not is_demo
+    composition_open = (
+        gate_value.get("permitted") is True
+        and material_profile["laboratory_verified"] is True
+        and not is_demo
+        and material_class in {"rare_earth", "non_rare_earth"}
+    )
 
     process_finding = _finding(decision_findings, "DEC_PROCESS_FEASIBILITY")
     process_value = process_finding.get("value") if process_finding else None
@@ -503,18 +532,23 @@ def _state(
         _finding(decision_findings, "DEC_DOCUMENTED_CANDIDATE") is not None
     )
 
-    no_magnet_finding = _finding(decision_findings, "DEC_NO_MAGNET")
-    no_magnet_value = no_magnet_finding.get("value") if no_magnet_finding else None
-    no_magnet_value = no_magnet_value if isinstance(no_magnet_value, dict) else {}
     documented_absence = (
-        no_magnet_value.get("absence_documented") is True and not is_demo
+        material_profile["documented_absence"] is True and not is_demo
     )
-    real_no_magnet = documented_absence and presence is False
+    real_no_magnet = (
+        documented_absence
+        and presence is False
+        and material_category == CATEGORY_NO_PERMANENT_MAGNET
+    )
 
     magnet_type = passport.get("magnet_type")
-    type_unresolved = magnet_type is None or (
-        isinstance(magnet_type, str)
-        and (magnet_type in {"UNKNOWN", "UNVERIFIED"} or not magnet_type.strip())
+    type_unresolved = (
+        material_category in {CATEGORY_UNKNOWN, CATEGORY_MIXED_OR_UNRESOLVED}
+        or magnet_type is None
+        or (
+            isinstance(magnet_type, str)
+            and (magnet_type in {"UNKNOWN", "UNVERIFIED"} or not magnet_type.strip())
+        )
     )
 
     return {
@@ -523,7 +557,12 @@ def _state(
         "presence_unknown": _is_unresolved_presence(presence),
         "presence_other_unresolved": _is_other_unresolved_presence(presence),
         "type_unresolved": type_unresolved,
-        "material_class": _material_class(magnet_type),
+        "material_profile": material_profile,
+        "material_category": material_category,
+        "material_class": material_class,
+        "material_label": copy.deepcopy(material_profile["material_label"]),
+        "material_evidence_state": material_profile["evidence_state"],
+        "material_laboratory_verified": material_profile["laboratory_verified"],
         "topology_category": topology_category,
         "cogging": passport.get("cogging_observation"),
         "composition_open": composition_open,
@@ -619,13 +658,34 @@ def _visual_test(state: dict[str, Any]) -> dict[str, Any]:
             _none_evidence("No new evidence is required for composition."),
         )
     if state["is_demo"]:
-        reason = (
-            "The illustrative induction record needs real-motor identity and "
-            "topology confirmation before any operational route is considered."
-            if state["topology_category"] == "induction"
-            else "This is an illustrative record, so real physical evidence "
-            "must be collected before operational use."
-        )
+        category = state["material_category"]
+        if state["topology_category"] == "induction":
+            reason = (
+                "The illustrative induction record needs real-motor identity and "
+                "topology confirmation before any operational route is considered."
+            )
+        elif category == CATEGORY_RARE_EARTH_CANDIDATE:
+            reason = (
+                "The demo NdFeB/SmCo candidate is illustrative; visual "
+                "inspection on a real motor must document identity and access "
+                "before laboratory verification."
+            )
+        elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+            reason = (
+                "The demo Ferrite/AlNiCo label is illustrative; visual "
+                "inspection on a real motor must document identity and access "
+                "before non-rare-earth verification."
+            )
+        elif category in {CATEGORY_UNKNOWN, CATEGORY_MIXED_OR_UNRESOLVED}:
+            reason = (
+                "The demo material profile is unresolved; visual inspection on "
+                "a real motor must document physical identity and heterogeneity."
+            )
+        else:
+            reason = (
+                "This is an illustrative record, so real physical evidence "
+                "must be collected before operational use."
+            )
         return _test_entry(
             "VISUAL_INSPECTION",
             "recommended",
@@ -639,13 +699,51 @@ def _visual_test(state: dict[str, Any]) -> dict[str, Any]:
             ),
         )
     if state["presence_unknown"] or state["type_unresolved"]:
+        category = state["material_category"]
+        if category in {CATEGORY_UNKNOWN, CATEGORY_MIXED_OR_UNRESOLVED}:
+            visual_reason = (
+                "Magnet presence, identity, or material consistency is "
+                "unresolved; documented physical inspection is the first safe "
+                "step before any chemistry-specific recommendation."
+            )
+        elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+            visual_reason = (
+                "The Ferrite/AlNiCo label is not laboratory verified; visual "
+                "inspection documents physical identity and safe access before "
+                "appropriate non-rare-earth verification."
+            )
+        else:
+            visual_reason = (
+                "Magnet presence or type is unresolved, so documented physical "
+                "inspection is the first safe step."
+            )
         return _test_entry(
             "VISUAL_INSPECTION",
             "recommended",
             "immediate",
-            "Magnet presence or type is unresolved, so documented physical "
-            "inspection is the first safe step.",
+            visual_reason,
             "Document physical evidence and safe access before teardown.",
+            _manual_evidence(
+                "Reviewed inspection record",
+                "Manual observation, not laboratory verification.",
+            ),
+        )
+    category = state["material_category"]
+    if category in {CATEGORY_RARE_EARTH_CANDIDATE, CATEGORY_NON_RARE_EARTH_MAGNET}:
+        material_word = (
+            "NdFeB/SmCo rare-earth candidate"
+            if category == CATEGORY_RARE_EARTH_CANDIDATE
+            else "Ferrite/AlNiCo non-rare-earth profile"
+        )
+        return _test_entry(
+            "VISUAL_INSPECTION",
+            "recommended",
+            "immediate",
+            f"The {material_word} is not laboratory verified; visual "
+            "inspection documents physical identity and safe access before "
+            "targeted material verification.",
+            "Confirm exterior identity, visible labels, and safe access on a "
+            "real motor.",
             _manual_evidence(
                 "Reviewed inspection record",
                 "Manual observation, not laboratory verification.",
@@ -797,12 +895,31 @@ def _xrf_test(state: dict[str, Any]) -> dict[str, Any]:
         )
     access = state["sample_accessibility"]["status"]
     if state["is_demo"]:
+        category = state["material_category"]
+        category_reason = {
+            CATEGORY_RARE_EARTH_CANDIDATE: (
+                "The demo NdFeB/SmCo candidate is illustrative and cannot "
+                "support laboratory verification."
+            ),
+            CATEGORY_NON_RARE_EARTH_MAGNET: (
+                "The demo Ferrite/AlNiCo label is illustrative and cannot "
+                "support laboratory verification."
+            ),
+            CATEGORY_UNKNOWN: (
+                "The demo material profile is UNKNOWN and cannot support "
+                "chemistry-specific verification."
+            ),
+            CATEGORY_MIXED_OR_UNRESOLVED: (
+                "The demo material profile is mixed or conflicting and cannot "
+                "support a single-material verification claim."
+            ),
+        }.get(category, "This is a demo-only record with no real exposed magnet surface.")
         return _test_entry(
             "XRF_MATERIAL_ANALYSIS",
             "blocked",
             "deferred",
             "This is a demo-only record and no real exposed magnet surface is "
-            "explicitly available.",
+            "explicitly available. " + category_reason,
             "No operational material-verification purpose until a real exposed "
             "magnet surface is identified.",
             _lab_evidence(
@@ -820,25 +937,63 @@ def _xrf_test(state: dict[str, Any]) -> dict[str, Any]:
             "No operational material-verification purpose without surface access.",
             _none_evidence("Blocked by explicit no-sample-access evidence."),
         )
+    category = state["material_category"]
     if access == "accessible_exposed_magnet_surface":
+        if category in {CATEGORY_RARE_EARTH_CANDIDATE, CATEGORY_UNKNOWN}:
+            status = "recommended"
+            reason = (
+                "An exposed magnet surface is explicitly accessible on a "
+                "non-demo record; XRF is an appropriate verification step for "
+                f"the {category.lower()} profile."
+            )
+            purpose = "Determine elemental composition of the accessible surface area."
+        elif category == CATEGORY_MIXED_OR_UNRESOLVED:
+            status = "conditional"
+            reason = (
+                "The material declaration is mixed or conflicting; XRF on one "
+                "surface cannot resolve heterogeneity without representative "
+                "sampling and separation assessment."
+            )
+            purpose = (
+                "Support a sampling plan; do not select a specific recovery route."
+            )
+        else:
+            status = "conditional"
+            reason = (
+                "The Ferrite/AlNiCo profile is non-rare-earth; XRF is justified "
+                "only by explicit sample access and an analytical purpose, and "
+                "it cannot support rare-earth recovery."
+            )
+            purpose = "Verify non-rare-earth identity of the accessible area."
         return _test_entry(
             "XRF_MATERIAL_ANALYSIS",
-            "recommended",
+            status,
             "after_sample_access",
-            "Composition is unresolved and an exposed magnet surface is "
-            "explicitly accessible on a non-demo record.",
-            "Determine elemental composition of the accessible surface area.",
+            reason,
+            purpose,
             _lab_evidence(
                 "XRF report with evidence reference",
                 "Applies to the sampled or exposed area only.",
             ),
         )
+    conditional_reason = (
+        "Sample access is unknown or only extracted-sample access is "
+        "documented, so surface-method applicability is not established."
+    )
+    if category == CATEGORY_MIXED_OR_UNRESOLVED:
+        conditional_reason += (
+            " Resolve heterogeneity with representative sampling before "
+            "interpreting any surface result."
+        )
+    elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+        conditional_reason += (
+            " Use XRF only if the non-rare-earth verification purpose justifies it."
+        )
     return _test_entry(
         "XRF_MATERIAL_ANALYSIS",
         "conditional",
         "after_sample_access",
-        "Sample access is unknown or only extracted-sample access is "
-        "documented, so surface-method applicability is not established.",
+        conditional_reason,
         "Determine elemental composition only if exposed-surface access is "
         "explicitly documented.",
         _lab_evidence(
@@ -871,12 +1026,27 @@ def _xrd_test(state: dict[str, Any]) -> dict[str, Any]:
         )
     access = state["sample_accessibility"]["status"]
     if state["is_demo"]:
+        category = state["material_category"]
+        category_reason = {
+            CATEGORY_RARE_EARTH_CANDIDATE: (
+                "A demo NdFeB/SmCo label cannot establish rare-earth chemistry."
+            ),
+            CATEGORY_NON_RARE_EARTH_MAGNET: (
+                "A demo Ferrite/AlNiCo label cannot establish non-rare-earth chemistry."
+            ),
+            CATEGORY_UNKNOWN: (
+                "A demo UNKNOWN profile cannot establish a material identity."
+            ),
+            CATEGORY_MIXED_OR_UNRESOLVED: (
+                "A demo mixed profile cannot establish a single representative phase."
+            ),
+        }.get(category, "Demo values cannot be used as laboratory evidence.")
         return _test_entry(
             "XRD_PHASE_ANALYSIS",
             "blocked",
             "deferred",
             "A real extracted sample and laboratory report are required; demo "
-            "values cannot be used as laboratory evidence.",
+            "values cannot be used as laboratory evidence. " + category_reason,
             "No operational phase-analysis purpose until a real sample exists.",
             _lab_evidence(
                 "XRD report with evidence reference",
@@ -892,25 +1062,61 @@ def _xrd_test(state: dict[str, Any]) -> dict[str, Any]:
             "No operational phase-analysis purpose without a sample.",
             _none_evidence("Blocked by explicit no-sample-access evidence."),
         )
+    category = state["material_category"]
     if access == "extracted_sample_available":
+        if category in {CATEGORY_RARE_EARTH_CANDIDATE, CATEGORY_UNKNOWN}:
+            status = "recommended"
+            reason = (
+                "Phase or grade is unresolved and an extracted sample is "
+                "explicitly available on a non-demo record; XRD is appropriate "
+                f"for the {category.lower()} profile."
+            )
+            purpose = "Identify the crystalline phase of the analyzed sample."
+        elif category == CATEGORY_MIXED_OR_UNRESOLVED:
+            status = "conditional"
+            reason = (
+                "Material declarations are mixed or conflicting; a single "
+                "extracted sample may not represent the whole motor. Use "
+                "representative sampling and separation assessment."
+            )
+            purpose = "Support a sampling plan without selecting a recovery route."
+        else:
+            status = "conditional"
+            reason = (
+                "The Ferrite/AlNiCo profile is non-rare-earth; XRD is justified "
+                "only by explicit sample access and an analytical purpose, and "
+                "it cannot support rare-earth recovery."
+            )
+            purpose = "Verify the non-rare-earth phase of the analyzed sample."
         return _test_entry(
             "XRD_PHASE_ANALYSIS",
-            "recommended",
+            status,
             "after_sample_access",
-            "Phase or grade is unresolved and an extracted sample is explicitly "
-            "available on a non-demo record.",
-            "Identify the crystalline phase of the analyzed sample.",
+            reason,
+            purpose,
             _lab_evidence(
                 "XRD report with evidence reference",
                 "Sample-based phase analysis, not sealed-motor testing.",
             ),
         )
+    conditional_reason = (
+        "Sample access is unknown or only an exposed surface is available, so "
+        "sample-based phase analysis is not yet actionable."
+    )
+    if category == CATEGORY_MIXED_OR_UNRESOLVED:
+        conditional_reason += (
+            " Resolve heterogeneity with representative sampling before "
+            "interpreting any phase result."
+        )
+    elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+        conditional_reason += (
+            " Use XRD only if the non-rare-earth verification purpose justifies it."
+        )
     return _test_entry(
         "XRD_PHASE_ANALYSIS",
         "conditional",
         "after_sample_access",
-        "Sample access is unknown or only an exposed surface is available, so "
-        "sample-based phase analysis is not yet actionable.",
+        conditional_reason,
         "Identify crystalline phase only if an extracted sample becomes "
         "explicitly available.",
         _lab_evidence(
@@ -1001,6 +1207,15 @@ def _build_requirements(state: dict[str, Any]) -> list[dict[str, Any]]:
                 "presence. Presence must be confirmed on a real motor before "
                 "excluding a no-magnet route."
             )
+        elif state["material_category"] in {
+            CATEGORY_UNKNOWN,
+            CATEGORY_MIXED_OR_UNRESOLVED,
+        }:
+            reason = (
+                "Resolve permanent magnet presence from explicit evidence; "
+                "UNKNOWN is not false, and mixed declarations require "
+                "heterogeneity assessment before any route is selected."
+            )
         else:
             reason = (
                 "Resolve permanent magnet presence by documented inspection or "
@@ -1008,26 +1223,65 @@ def _build_requirements(state: dict[str, Any]) -> list[dict[str, Any]]:
             )
         add("Resolve magnet presence", reason, magnet_and_inspection)
 
-    if state["type_unresolved"] and not state["real_no_magnet"]:
-        add(
-            "Resolve magnet type",
-            "Resolve magnet type; do not infer composition from motor class, "
-            "power density, or cogging.",
-            type_scope,
+    category = state["material_category"]
+    if (
+        state["type_unresolved"]
+        or (
+            category == CATEGORY_NON_RARE_EARTH_MAGNET
+            and not state["composition_open"]
         )
+    ) and not state["real_no_magnet"]:
+        if category == CATEGORY_MIXED_OR_UNRESOLVED:
+            type_reason = (
+                "Resolve the conflicting or mixed material declaration with "
+                "explicit evidence, representative sampling, and material "
+                "separation assessment; do not infer one chemistry."
+            )
+        elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+            type_reason = (
+                "Verify the Ferrite/AlNiCo identity with appropriate "
+                "non-rare-earth evidence; do not infer composition from motor "
+                "class, cogging, or specific power."
+            )
+        elif category == CATEGORY_UNKNOWN:
+            type_reason = (
+                "Resolve magnet identity and presence from explicit evidence; "
+                "UNKNOWN must not be treated as a chemistry-specific route."
+            )
+        else:
+            type_reason = (
+                "Resolve magnet type; do not infer composition from motor class, "
+                "power density, or cogging."
+            )
+        add("Resolve magnet type", type_reason, type_scope)
 
+    material_category = state["material_category"]
     if (
         not state["composition_open"]
         and not state["real_no_magnet"]
-        and not state["is_demo"]
+        and material_category
+        in {CATEGORY_RARE_EARTH_CANDIDATE, CATEGORY_UNKNOWN, CATEGORY_MIXED_OR_UNRESOLVED}
         and (state["presence"] is True or state["presence_unknown"])
     ):
-        add(
-            "Obtain a laboratory composition report",
-            "Laboratory-confirmed composition with an evidence reference is "
-            "required before selecting a material recovery route.",
-            magnet_routes,
-        )
+        if material_category == CATEGORY_RARE_EARTH_CANDIDATE:
+            lab_reason = (
+                "For an NdFeB/SmCo candidate, laboratory composition "
+                "verification with provenance and an evidence reference is "
+                "required before rare-earth recovery can be selected."
+            )
+        elif material_category == CATEGORY_MIXED_OR_UNRESOLVED:
+            lab_reason = (
+                "Material declarations conflict or mix; laboratory verification "
+                "of representative samples is needed before any chemistry-specific "
+                "route is considered."
+            )
+        else:
+            lab_reason = (
+                "Magnet identity is UNKNOWN; laboratory verification with an "
+                "evidence reference is needed before any chemistry-specific "
+                "route is considered."
+            )
+        add("Obtain a laboratory composition report", lab_reason, magnet_routes)
 
     if (
         not state["process_complete"]
@@ -1188,7 +1442,9 @@ def _build_pathways(
             direct_status = "recommended"
             direct_reason = (
                 "Laboratory-verified magnet evidence supports direct magnet "
-                "recycling assessment."
+                "recycling assessment for the "
+                + state["material_category"].lower()
+                + " profile."
             )
         else:
             direct_status = "conditional"
@@ -1207,12 +1463,35 @@ def _build_pathways(
         )
         direct_gaps = ["Laboratory composition report"]
     elif presence is True:
+        category = state["material_category"]
+        if category == CATEGORY_MIXED_OR_UNRESOLVED:
+            direct_gaps = [
+                "Resolve conflicting material declaration",
+                "Representative sampling and separation assessment",
+            ]
+            direct_reason = (
+                "The material profile is mixed or conflicting; direct magnet "
+                "recycling cannot be selected until heterogeneity is resolved."
+            )
+        elif category == CATEGORY_UNKNOWN:
+            direct_gaps = ["Resolve magnet presence", "Resolve magnet type"]
+            direct_reason = (
+                "Magnet identity is UNKNOWN; direct recycling cannot be selected "
+                "without resolving presence and material identity."
+            )
+        elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+            direct_gaps = ["Verify non-rare-earth identity"]
+            direct_reason = (
+                "The Ferrite/AlNiCo profile is non-rare-earth; verification of "
+                "identity and sample access is needed before direct recycling."
+            )
+        else:
+            direct_gaps = ["Laboratory composition report"]
+            direct_reason = (
+                "The NdFeB/SmCo candidate has no laboratory composition "
+                "verification, so the composition gate is closed."
+            )
         direct_status = "blocked"
-        direct_reason = (
-            "Magnet presence is stated, but composition evidence is absent or "
-            "the composition gate is closed."
-        )
-        direct_gaps = ["Laboratory composition report"]
     else:
         direct_status = "not_selected"
         direct_reason = (
@@ -1229,21 +1508,20 @@ def _build_pathways(
         requirements,
     )
 
-    if state["real_no_magnet"] or (
-        state["composition_open"] and state["material_class"] == "non_rare_earth"
-    ):
+    category = state["material_category"]
+    if state["real_no_magnet"]:
         rare_status = "not_applicable"
         rare_reason = (
-            "Real evidence establishes non-rare-earth magnets or documented "
-            "magnet absence, so rare-earth recovery does not apply."
+            "Real evidence establishes documented magnet absence, so "
+            "rare-earth recovery does not apply."
         )
         rare_gaps: list[str] = []
     elif state["is_demo"]:
         rare_status = "blocked"
         rare_reason = (
-            "The demo no-magnet value is illustrative and cannot exclude a "
-            "magnet route operationally. Presence, type, and composition "
-            "require real evidence."
+            "The demo material value is illustrative and cannot exclude or "
+            "select a magnet route operationally. Presence, type, and "
+            "composition require real evidence."
         )
         rare_gaps = [
             "Resolve magnet presence on a real motor",
@@ -1257,6 +1535,31 @@ def _build_pathways(
             "composition gate is closed."
         )
         rare_gaps = ["Resolve magnet presence", "Resolve magnet type", "Laboratory composition report"]
+    elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+        rare_status = "not_applicable"
+        rare_reason = (
+            "The material profile is Ferrite/AlNiCo (non-rare-earth); it cannot "
+            "trigger rare-earth recovery."
+        )
+        rare_gaps = []
+    elif category in {CATEGORY_UNKNOWN, CATEGORY_MIXED_OR_UNRESOLVED}:
+        rare_status = "blocked"
+        if category == CATEGORY_MIXED_OR_UNRESOLVED:
+            rare_reason = (
+                "The material declaration is mixed or conflicting; no "
+                "chemistry-specific recovery route is selected before "
+                "representative sampling and separation assessment."
+            )
+            rare_gaps = [
+                "Resolve conflicting material declaration",
+                "Representative sampling and separation assessment",
+            ]
+        else:
+            rare_reason = (
+                "Magnet identity is UNKNOWN; no chemistry-specific recovery "
+                "route is selected."
+            )
+            rare_gaps = ["Resolve magnet presence", "Resolve magnet type"]
     elif (
         state["composition_open"]
         and presence is True
@@ -1264,20 +1567,21 @@ def _build_pathways(
     ):
         rare_status = "recommended" if primary == "rare_earth_recovery" else "conditional"
         rare_reason = (
-            "Laboratory-verified rare-earth composition and magnet presence "
+            "Laboratory-verified NdFeB/SmCo composition and magnet presence "
             "support a rare-earth recovery assessment."
         )
         rare_gaps = [] if state["process_complete"] else ["Process-feasibility evidence"]
-    elif presence is True and state["material_class"] in {"rare_earth", "unrecognized"}:
+    elif presence is True and state["material_class"] == "rare_earth":
         rare_status = "blocked"
         rare_reason = (
-            "The magnet type suggests a possible rare-earth route, but the "
-            "composition gate is closed."
+            "The NdFeB/SmCo candidate suggests a possible rare-earth route, "
+            "but laboratory composition verification and the process gate "
+            "have not been satisfied."
         )
         rare_gaps = ["Laboratory composition report"]
     else:
         rare_status = "not_selected"
-        rare_reason = "No rare-earth route is supported by the current evidence."
+        rare_reason = "No rare-earth route is supported by the current material profile."
         rare_gaps = []
     rare = _pathway(
         "rare_earth_recovery",
@@ -1290,10 +1594,27 @@ def _build_pathways(
 
     if primary == "further_inspection":
         further_status = "recommended"
-        further_reason = (
-            "The existing decision selects further inspection because the "
-            "current evidence does not support a recovery route."
-        )
+        if category == CATEGORY_MIXED_OR_UNRESOLVED:
+            further_reason = (
+                "The material profile is mixed or conflicting; further "
+                "inspection with representative sampling and material "
+                "separation assessment is required."
+            )
+        elif category == CATEGORY_UNKNOWN:
+            further_reason = (
+                "Magnet presence or identity is UNKNOWN; further inspection "
+                "must resolve both before any recovery route is selected."
+            )
+        elif category == CATEGORY_NON_RARE_EARTH_MAGNET:
+            further_reason = (
+                "The Ferrite/AlNiCo profile requires appropriate material "
+                "verification; no rare-earth recovery route is supported."
+            )
+        else:
+            further_reason = (
+                "The NdFeB/SmCo candidate lacks laboratory composition "
+                "verification, so further inspection precedes a recovery route."
+            )
     elif (
         state["is_demo"]
         or state["presence_unknown"]
@@ -1313,6 +1634,10 @@ def _build_pathways(
         further_gaps.extend(["Resolve magnet presence", "Resolve magnet type"])
     elif state["is_demo"]:
         further_gaps.append("Confirm the current pattern outside demo data")
+    if category == CATEGORY_MIXED_OR_UNRESOLVED:
+        further_gaps.append("Representative sampling and separation assessment")
+    elif category == CATEGORY_UNKNOWN:
+        further_gaps.append("Resolve magnet identity")
     further = _pathway(
         "further_inspection",
         further_status,
@@ -1416,6 +1741,12 @@ def _next_action(
         None,
     }:
         action_id = "RUN_COGGING_TEST"
+    elif (
+        state["material_category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+        and not state["composition_open"]
+        and state["presence"] is True
+    ):
+        action_id = "RESOLVE_MAGNET_TYPE"
     elif (
         not state["composition_open"]
         and state["sample_accessibility"]["status"] != "no_sample_access"
@@ -1522,7 +1853,8 @@ def _build_motor_assessment(
             "recommended_pathway": decision_result["recommended_pathway"],
             "decision_status": decision_result["decision_status"],
             "summary": (
-                f"Motor {decision_result['motor_id']}: existing decision selects "
+                f"Motor {decision_result['motor_id']}: material profile "
+                f"{state['material_category']}; existing decision selects "
                 f"{decision_result['recommended_pathway']} with status "
                 f"{decision_result['decision_status']}. "
                 f"{decision_result['decision_explanation']}"

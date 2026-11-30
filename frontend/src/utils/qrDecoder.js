@@ -154,12 +154,15 @@ export async function decodeQrFromImageFile(file) {
  * Decodes a single live video frame using two passes:
  *   1) Full frame up to 1280px max dimension (avoids 640px blurring on 720p/1080p streams).
  *   2) Center region-of-interest crop at 1:1 native video pixels with white quiet-zone padding.
- * Returns rich diagnostics for development inspection.
+ * Returns rich diagnostics for development inspection. ``roiImageData`` holds
+ * the exact white-padded crop that produced a center-ROI detection, so callers
+ * can upload that QR-focused image instead of the unmodified camera frame.
  */
 export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
   if (!videoEl || !canvasEl) {
     return {
       payload: null,
+      roiImageData: null,
       ready: false,
       readyState: videoEl?.readyState ?? 0,
       videoWidth: 0,
@@ -176,6 +179,7 @@ export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
   if (readyState < 2 || !srcW || !srcH) {
     return {
       payload: null,
+      roiImageData: null,
       ready: false,
       readyState,
       videoWidth: srcW,
@@ -196,6 +200,7 @@ export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
   if (!ctx) {
     return {
       payload: null,
+      roiImageData: null,
       ready: false,
       readyState,
       videoWidth: srcW,
@@ -212,6 +217,7 @@ export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
   if (fullPass.isBlankFrame) {
     return {
       payload: null,
+      roiImageData: null,
       ready: true,
       readyState,
       videoWidth: srcW,
@@ -224,6 +230,7 @@ export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
   if (fullPass.payload) {
     return {
       payload: fullPass.payload,
+      roiImageData: null,
       ready: true,
       readyState,
       videoWidth: srcW,
@@ -257,6 +264,7 @@ export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
       if (roiPass.payload) {
         return {
           payload: roiPass.payload,
+          roiImageData: roiData,
           ready: true,
           readyState,
           videoWidth: srcW,
@@ -270,6 +278,7 @@ export function analyzeVideoFrame(videoEl, canvasEl, roiCanvasEl = null) {
 
   return {
     payload: null,
+    roiImageData: null,
     ready: true,
     readyState,
     videoWidth: srcW,
@@ -336,6 +345,31 @@ export function canvasToImageFile(canvasEl, filename = 'webcam-qr-capture.png') 
       resolve(null);
     }
   });
+}
+
+/**
+ * Wraps the exact ROI ImageData that produced a successful jsQR detection in a
+ * PNG File. The crop already contains the white quiet-zone padding applied by
+ * analyzeVideoFrame, so no decoding logic is changed here.
+ */
+export function imageDataToPngFile(imageData, filename = 'webcam-qr-roi.png') {
+  if (
+    !imageData ||
+    !imageData.data ||
+    !imageData.width ||
+    !imageData.height ||
+    imageData.data.length !== imageData.width * imageData.height * 4
+  ) {
+    return Promise.resolve(null);
+  }
+
+  const canvas = createCanvas(imageData.width, imageData.height);
+  if (!canvas) return Promise.resolve(null);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return Promise.resolve(null);
+
+  ctx.putImageData(imageData, 0, 0);
+  return canvasToImageFile(canvas, filename);
 }
 
 /**

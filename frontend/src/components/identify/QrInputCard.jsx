@@ -1,17 +1,18 @@
 import { useId } from 'react';
 import { Loader2, QrCode, RotateCcw, Search, Upload } from 'lucide-react';
 import { PROVENANCE } from '../../constants/provenance';
-import { getApiConfig } from '../../services/apiClient';
+import { STAGE_LABELS } from '../../constants/stages';
+import { friendlyMessage, friendlyStatusLabel } from '../../utils/userMessages';
+import { recordRetrievalDetail, resolveRecordStatus } from '../../utils/recordStatus';
 import { ProvenanceBadge } from '../common/ProvenanceBadge';
+import { RecordStatusIndicator } from '../common/RecordStatusIndicator';
 import { StateBanner } from '../common/StateBanner';
 import { ImageUploadCard } from './ImageUploadCard';
 import { LiveQrScanner } from './LiveQrScanner';
 
 /**
- * QR Code Section supporting:
- *   1. QR Image Upload -> submits original image file to POST /analyze (multipart/form-data field "file")
- *   2. Live Webcam Scanner -> captures detected frame as File and submits to POST /analyze
- *   3. Manual QR Payload Entry -> preserved clearly as Mock / Payload-Only Lookup (distinct from /analyze)
+ * QR Code section supporting image upload, live camera capture, and optional
+ * manual code text entry. All outputs are presented as motor-identification results.
  */
 export function QrInputCard({
   qrFile,
@@ -33,7 +34,6 @@ export function QrInputCard({
   onOpenPassport,
 }) {
   const payloadInputId = useId();
-  const { useMockData } = getApiConfig();
   const isLoading = qrState.status === 'loading';
   const hasQrImage = Boolean(qrFile) && !qrFileError;
   const hasManualText = qrPayloadInput.trim().length > 0;
@@ -45,11 +45,11 @@ export function QrInputCard({
       return (
         <StateBanner
           variant="loading"
-          title="Analyzing QR Code..."
+          title="Scanning QR Code..."
           message={
             qrState.mode === 'analyze'
-              ? 'Uploading QR image to POST /analyze and retrieving passport, screening, and decision data.'
-              : 'Querying payload lookup...'
+              ? 'Reading the QR code and loading the motor record.'
+              : 'Looking up the motor record.'
           }
         />
       );
@@ -59,7 +59,7 @@ export function QrInputCard({
       return (
         <StateBanner
           variant="unavailable"
-          title="Backend /analyze Service Unavailable"
+          title="QR Service Unavailable"
           message={qrState.error}
           action={
             hasQrImage && (
@@ -80,7 +80,7 @@ export function QrInputCard({
       return (
         <StateBanner
           variant="error"
-          title="QR Analysis Could Not Complete"
+          title="QR Scan Could Not Complete"
           message={qrState.error}
           action={
             <button
@@ -96,12 +96,13 @@ export function QrInputCard({
     }
 
     if (qrState.status === 'success' && qrState.data) {
-      const { isMock, status, qrPayload, message, passport, sourceEndpoint } = qrState.data;
+      const { isMock, status, qrPayload, message, passport } = qrState.data;
       const found = status === 'FOUND' && passport;
-      const isAnalyzeDemo =
-        Boolean(isMock) ||
-        passport?.data_source === 'demo_record' ||
-        passport?.passport_status === 'Demo Record';
+      const recordStatus = resolveRecordStatus({
+        passport,
+        motorIdState: isMock ? { data: { isMock: true } } : null,
+        qrRetrieved: Boolean(found),
+      });
       const motorId = passport?.motor_id || passport?.motorIdentification?.motorId?.value || qrPayload;
       const manufacturer = passport?.manufacturer || passport?.motorIdentification?.manufacturer?.value;
       const model = passport?.model || passport?.motorIdentification?.model?.value;
@@ -113,14 +114,8 @@ export function QrInputCard({
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-white uppercase">
-                {sourceEndpoint === '/analyze' ? '/analyze Response' : 'QR Scan Result'}
-              </span>
-              {isAnalyzeDemo && (
-                <span className="rounded border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-orange-300">
-                  DEMO RECORD
-                </span>
-              )}
+              <span className="font-mono text-xs font-bold text-white uppercase">Scan Result</span>
+              <RecordStatusIndicator status={recordStatus} compact />
               <span
                 className={`rounded px-2 py-0.5 font-mono text-[11px] font-semibold ${
                   found
@@ -128,50 +123,41 @@ export function QrInputCard({
                     : 'border border-slate-700 bg-slate-800 text-slate-300'
                 }`}
               >
-                {status || 'UNKNOWN'}
+                {friendlyStatusLabel(status, 'Unknown')}
               </span>
             </div>
 
             <ProvenanceBadge status={found ? verificationStatus : PROVENANCE.UNKNOWN} />
           </div>
 
-          <div className="mt-3 space-y-2 text-xs">
-            {(qrPayload || localDecodedQrText) && (
-              <div className="flex flex-wrap justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2">
-                <span className="text-slate-400">Local / Scanned Text</span>
-                <span className="font-mono font-semibold text-white">
-                  {qrPayload || localDecodedQrText}
-                </span>
-              </div>
-            )}
-
+          <div className="mt-3 text-xs">
             {found ? (
               <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
-                <div className="font-semibold text-white">Motor Record Loaded: {motorId}</div>
+                <div className="font-semibold text-white">Motor record loaded: {motorId}</div>
                 {manufacturer && (
                   <div className="mt-1 text-slate-300">
                     {manufacturer}
                     {model ? ` · ${model}` : ''}
                   </div>
                 )}
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">
-                    Full Passport updated beside this scanner; Screening &amp; Decision pages are populated.
-                  </span>
-                  {onOpenPassport && (
-                    <button
-                      type="button"
-                      onClick={onOpenPassport}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:border-orange-500/50 hover:bg-slate-700"
-                    >
-                      Expand Full View
-                    </button>
-                  )}
-                </div>
+                {recordRetrievalDetail(Boolean(found)) && (
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                    {recordRetrievalDetail(Boolean(found))}
+                  </p>
+                )}
+                {onOpenPassport && (
+                  <button
+                    type="button"
+                    onClick={onOpenPassport}
+                    className="mt-3 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:border-orange-500/50 hover:bg-slate-700"
+                  >
+                    View passport
+                  </button>
+                )}
               </div>
             ) : (
               <p className="text-slate-300">
-                {message || 'No matching passport record returned for this QR input.'}
+                {friendlyMessage(message, 'No matching motor record was found for this QR code.')}
               </p>
             )}
           </div>
@@ -190,14 +176,13 @@ export function QrInputCard({
       <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
         <div className="min-w-0 flex-1">
           <span className="font-mono text-[11px] font-semibold tracking-wider text-orange-400 uppercase">
-            FastAPI QR Integration ({useMockData ? 'Demo Mode' : 'POST /analyze'})
+            {STAGE_LABELS.stage1}
           </span>
           <h2 id="qr-section-heading" className="mt-0.5 text-base font-bold text-white sm:text-lg">
-            QR Code Scan &amp; Analysis
+            Scan or Upload a QR Code
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Upload a QR image or use the live webcam scanner to submit the QR image file to{' '}
-            <span className="font-mono text-slate-300">/analyze</span>.
+            Use the live camera or upload a clear QR / Data Matrix image.
           </p>
         </div>
 
@@ -223,9 +208,9 @@ export function QrInputCard({
       <div className="mt-4 grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         <div className="min-w-0">
           <ImageUploadCard
-            badgeText="POST /analyze · Field: file"
+            badgeText="QR image"
             title="Upload QR Image"
-            subtitle="Sends the original QR image file to FastAPI /analyze."
+            subtitle="Use a sharp image with the full code visible."
             file={qrFile}
             error={qrFileError}
             disabled={isLoading}
@@ -234,13 +219,6 @@ export function QrInputCard({
             onRemoveFile={onRemoveQrFile}
             footer={
               <div className="space-y-2.5">
-                {localDecodedQrText && (
-                  <div className="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2 text-[11px]">
-                    <span className="text-slate-400">Local jsQR preview: </span>
-                    <span className="font-mono break-all text-slate-200">{localDecodedQrText}</span>
-                  </div>
-                )}
-
                 <button
                   type="button"
                   onClick={() => onAnalyzeQrImage()}
@@ -253,7 +231,7 @@ export function QrInputCard({
                     <Upload className="h-4 w-4" aria-hidden="true" />
                   )}
                   <span>
-                    {isLoading && qrState.mode === 'analyze' ? 'Analyzing QR Image...' : 'Analyze QR Image'}
+                    {isLoading && qrState.mode === 'analyze' ? 'Scanning QR Image...' : 'Scan QR Image'}
                   </span>
                 </button>
               </div>
@@ -266,24 +244,22 @@ export function QrInputCard({
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                  {useMockData ? 'Demo Registry' : 'Separate from /analyze'}
+                  Optional
                 </span>
                 <label
                   htmlFor={payloadInputId}
                   className="mt-0.5 block text-sm font-bold text-white"
                 >
-                  Manual Payload Lookup
+                  Manual Code Entry
                 </label>
               </div>
               <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-400">
-                Text Only
+                Text only
               </span>
             </div>
 
             <p className="mt-1 min-h-[2.25rem] text-xs leading-relaxed text-slate-400">
-              {useMockData
-                ? 'Demo mode supports MPI-DEMO-001 and MPI-DEMO-002 text lookup.'
-                : 'Backend /analyze accepts QR image files only; text lookup queries /api/scan/qr if available.'}
+              Use this only when the QR text is already readable.
             </p>
 
             <div className="mt-3">
@@ -298,7 +274,7 @@ export function QrInputCard({
                   value={qrPayloadInput}
                   disabled={isLoading}
                   onChange={(e) => onChangeQrPayload(e.target.value)}
-                  placeholder="e.g. MPI-DEMO-001"
+                  placeholder="Enter QR text"
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 py-2.5 pr-3 pl-9 font-mono text-xs text-white placeholder:text-slate-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:opacity-60"
                 />
               </div>
@@ -323,7 +299,7 @@ export function QrInputCard({
               ) : (
                 <Search className="h-4 w-4 text-orange-400" aria-hidden="true" />
               )}
-              <span>Lookup Payload</span>
+              <span>Look Up Code</span>
             </button>
           </div>
         </div>

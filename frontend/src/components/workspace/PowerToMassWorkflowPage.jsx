@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Loader2, RotateCcw, ShieldAlert } from 'lucide-react';
+import { STAGE_LABELS } from '../../constants/stages';
 import {
   computePowerToMassRatio,
   extractNumericInput,
@@ -7,6 +8,7 @@ import {
 } from '../../utils/powerToMass';
 import { StateBanner } from '../common/StateBanner';
 import { DecisionPage } from '../decision/DecisionPage';
+import { PhysicalScreeningCard } from '../screening/PhysicalScreeningCard';
 import { ScreeningPage } from '../screening/ScreeningPage';
 import { ManualScreeningResultPanel } from './ManualScreeningResultPanel';
 import {
@@ -29,6 +31,8 @@ export function PowerToMassWorkflowPage({
   massEdited = false,
   assessState = { status: 'idle', message: '', ratioWPerKg: null },
   validationError = '',
+  coggingObservation = 'not_supplied',
+  onCoggingChange,
   activePassport,
   activeScreening,
   activeDecision,
@@ -62,6 +66,14 @@ export function PowerToMassWorkflowPage({
     <div data-testid="workflow-page-power-to-mass" className={WORKSPACE_TWO_COL_GRID}>
       {/* LEFT COLUMN — Input & Actions */}
       <div data-testid="workspace-left-col" className={WORKSPACE_LEFT_COL}>
+        <PhysicalScreeningCard
+          coggingObservation={coggingObservation}
+          onCoggingChange={onCoggingChange}
+          passport={activePassport}
+          screening={assessState?.data?.screening || activeScreening}
+          decision={assessState?.data?.decision || activeDecision}
+        />
+
         <section
           aria-labelledby="manual-screening-fallback-heading"
           className="rounded-xl border border-slate-800 bg-slate-900 p-5"
@@ -70,21 +82,21 @@ export function PowerToMassWorkflowPage({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[11px] font-semibold tracking-wider text-orange-400 uppercase">
-                  Manual Motor Screening Fallback
+                  {STAGE_LABELS.stage3}
                 </span>
                 <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
                   {hasUserEdit
-                    ? 'User-Provided · Not Verified'
+                    ? 'Operator-entered · not verified'
                     : hasPrefilledValues
-                      ? 'Prefilled · Unverified'
-                      : 'Not Verified'}
+                      ? 'From passport · unverified'
+                      : 'Not verified'}
                 </span>
               </div>
               <h2
                 id="manual-screening-fallback-heading"
                 className="mt-1 text-base font-bold text-white sm:text-lg"
               >
-                Manual Power-to-Mass Inputs
+                Rated Power &amp; Motor Mass
               </h2>
               <p className="mt-1 text-xs text-slate-400">
                 Enter rated power and motor mass when neither a QR code nor a readable nameplate is available.
@@ -124,10 +136,10 @@ export function PowerToMassWorkflowPage({
               />
               <div className="mt-1 font-mono text-[10px] text-slate-500">
                 {powerEdited
-                  ? 'User-Provided (Not Verified)'
+                  ? 'Operator-entered · not verified'
                   : prefilledPower !== ''
-                    ? 'Prefilled from Passport (Unverified)'
-                    : 'Awaiting user input (> 0 kW)'}
+                    ? 'From passport · unverified'
+                    : 'Waiting for a value above 0 kW'}
               </div>
             </div>
 
@@ -152,17 +164,17 @@ export function PowerToMassWorkflowPage({
               />
               <div className="mt-1 font-mono text-[10px] text-slate-500">
                 {massEdited
-                  ? 'User-Provided (Not Verified)'
+                  ? 'Operator-entered · not verified'
                   : prefilledMass !== ''
-                    ? 'Prefilled from Passport (Unverified)'
-                    : 'Awaiting user input (> 0 kg)'}
+                    ? 'From passport · unverified'
+                    : 'Waiting for a value above 0 kg'}
               </div>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-3.5">
-            <div className="font-mono text-[11px] text-slate-400">
-              Formula: <span className="text-slate-200">(Power kW × 1000) / Mass kg = W/kg</span>
+            <div className="text-[11px] text-slate-400">
+              Used to support screening only. These values are never treated as material verification.
             </div>
 
             <button
@@ -196,7 +208,6 @@ export function PowerToMassWorkflowPage({
           passport={activePassport}
           decision={assessState?.data?.decision || activeDecision}
           qrState={qrState}
-          sourceBadge={assessState?.data?.screening ? 'POST /screening/manual' : null}
           onNavigate={onOpenScreening ? () => onOpenScreening() : undefined}
           embedded
         />
@@ -218,7 +229,6 @@ export function PowerToMassWorkflowPage({
           passport={activePassport}
           screening={assessState?.data?.screening || activeScreening}
           qrState={qrState}
-          sourceBadge={assessState?.data?.decision ? 'POST /screening/manual' : null}
           onNavigate={onOpenDecision ? () => onOpenDecision() : undefined}
           embedded
         />

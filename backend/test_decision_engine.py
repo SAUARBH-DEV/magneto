@@ -32,6 +32,14 @@ from decision_engine.decision_engine import (  # noqa: E402
     STATUS_IDS,
     decide_pathway,
 )
+from material_profile import (  # noqa: E402
+    CATEGORY_MIXED_OR_UNRESOLVED,
+    CATEGORY_NO_PERMANENT_MAGNET,
+    CATEGORY_NON_RARE_EARTH_MAGNET,
+    CATEGORY_RARE_EARTH_CANDIDATE,
+    CATEGORY_UNKNOWN,
+    resolve_material_profile,
+)
 from screening.screening import screen_passport  # noqa: E402
 
 DB_PATH = PROJECT_DIR / "dataset" / "passports" / "motors.json"
@@ -43,14 +51,14 @@ EXPECTED_LEGACY_HASH = "28a9e3738b10d1a390ed81915965997f188ebdbe6faf7d6a3bd4af67
 # recorded separately in AUTHORIZED_FILE_HASHES and are never folded into this
 # protected snapshot. This baseline was refreshed for the cleaned monorepo
 # assembly, where intentionally excluded local artifacts are absent.
-EXPECTED_PROTECTED_SNAPSHOT = "DDE5A11D488AAEECD3C8D43BD88DEB1F3A97C143E7964597BC70C70ED8BDAD65"
+EXPECTED_PROTECTED_SNAPSHOT = "4C2DA83C5884AC4EFF4BCECBAB3A64AB02EAF161B588BEFCED93E822BF7979DF"
 
 # Files intentionally added or changed by completed implementation tasks. They
 # are excluded from the protected snapshot but still verified by exact hash.
 # This test file cannot hash itself reliably, so it is handled separately.
 AUTHORIZED_FILE_HASHES = {
-    "src/decision_engine/decision_engine.py": "0c7f97ee61fb98f66be83aa3b0ff4152177fad0c455b539ecef3162471dd0c86",
-    "main.py": "438ba042e70e3d2be9a64cbad2e11411d8d0bdf50c28466d0eabf64094680415",
+    "src/decision_engine/decision_engine.py": "080e44a189a3d110a87f3b9135b1b9db464a4f5ba71652b59f3f24030fd0e397",
+    "main.py": "c80ddd5eacafb68e4ca57f4f7bb394b2b9b481bb175605af7f049ee2dda6ba07",
     "test_api_analyze.py": "f3c34c2b5dd5608d13b45fdead69f71aafd3bd092d71b2144591f1f5b78e8731",
     "src/ocr/__init__.py": "cd6fde8d3c15ba72fab60a317eb368039a620e6854f1bc6264ede47608f5bfbf",
     "src/ocr/preprocessing.py": "fd9701f24a8542eb7c54d2eaa03213c5f93f8f083bd7227f64ee4028efffc18a",
@@ -62,12 +70,16 @@ AUTHORIZED_FILE_HASHES = {
     "src/screening/manual_screening.py": "ce203de9b221af229c6de08652c1822e1729038eee5333dd664a70e39f294823",
     "test_screening_manual.py": "b09b201f8c282837507004d0a8dcf0fe99e640872508c274c94bcecbc0969d7c",
     "test_api_screening_manual.py": "6c763c5c0bd3471a2a46c60f7ee38d7be56a70d90a2e6e3e1acc61e091003e5e",
-    "src/recommendations/recommendations.py": "c9c22a03728746ccb4168247a25fa1f0f9672a927d3d127c8a795c6cb59ffb72",
-    "test_recommendations.py": "ad07921c81fb1de2acb6d005778c9a6afceb82bea76c6f984756cae2c8ec11ff",
-    "test_api_recommendations.py": "f4856d8f0b55506f1c843fc075caed6084d5473ae7101b5491f0e46b8e94b4dd",
+    "src/recommendations/recommendations.py": "370a1392d0632447cd6b2fa8bdfcbac4690af0d2021c575a7396382bb0dc9753",
+    "test_recommendations.py": "84caeec1bf10da2ef6f533668797b04c1e393468a1e19dae1243bfd1d7198fe1",
+    "test_api_recommendations.py": "fab0b0c6f108914d224ee4cae434dff6cc56b19d7ae6fff09353e9565507e370",
     "README.md": "a6ed50317fa5cf4e88b49c7ca0d6a0db48e59b9cab3f5148201d016249d5e2fa",
     ".gitignore": "342c4bd9d6a4152eb7f8363db6f9fd2d099ef8dcff7db59b6e0475809cc64754",
     "PROJECT_STATUS.md": "8b136fc5982e1f403798a192091b07696f78f29caad701a4e9e64085514fd530",
+    "src/material_profile.py": "1a62f498e41d1e909593f15ff03f584bfd62d5e48c9f0111a90733b944053e92",
+    "test_material_profile.py": "d129add95c6f880bf2a72b849d79492f26715c4ff59d248fa5358e1ffe67a846",
+    "src/screening/screening.py": "aa83fa47da8aa96bfc909ea97ac47cb204f1596484ced87632446b88cf7ca5f1",
+    "test_screening.py": "8a0c7e8380eb65704b48ed571864413cbef79943579da0d38929c183002b98ae",
 }
 SELF_RELATIVE_PATH = "test_decision_engine.py"
 
@@ -97,6 +109,7 @@ FINDING_KEYS = {
 }
 ALTERNATIVE_KEYS = {"pathway", "status", "reason", "source_fields"}
 REQUIREMENT_KEYS = {"evidence_type", "reason", "blocks_confirmation"}
+DEC_MATERIAL_PROFILE_RULE_ID = "DEC_MATERIAL_PROFILE"
 
 EXPECTED_DECISIONS = {
     "MAGNETO-MTR-001": ("further_inspection", "insufficient_information"),
@@ -176,6 +189,7 @@ def _lab_record(
     with_condition: bool = False,
     demo: bool = False,
     disassembly: str = "Rotor removal validated (synthetic fixture).",
+    evidence_ref: str | None = "lab://synthetic-report/magnet-001",
 ) -> dict[str, Any]:
     """Build a non-persisted laboratory-verified fixture."""
     record = copy.deepcopy(RECORDS[0])
@@ -198,7 +212,7 @@ def _lab_record(
             field,
             origin="laboratory_verified",
             verification="verified",
-            evidence_ref="lab://synthetic-report/magnet-001",
+            evidence_ref=evidence_ref,
         )
 
     if with_process:
@@ -638,3 +652,345 @@ def test_24_databases_and_protected_files_are_unchanged() -> None:
 
     snapshot = _protected_snapshot_hash()
     assert snapshot == EXPECTED_PROTECTED_SNAPSHOT
+
+
+def _scenario_record(index: int = 0, **overrides: Any) -> dict[str, Any]:
+    """Return an in-memory deep copy of a demo record with explicit overrides."""
+    record = copy.deepcopy(RECORDS[index])
+    for key, value in overrides.items():
+        record[key] = value
+    return record
+
+
+def _material_finding(result: dict[str, Any]) -> dict[str, Any]:
+    return _finding(result, DEC_MATERIAL_PROFILE_RULE_ID)
+
+
+def _material_value(result: dict[str, Any]) -> dict[str, Any]:
+    return _material_finding(result)["value"]
+
+
+def _routes(result: dict[str, Any]) -> set[str]:
+    return {result["recommended_pathway"]} | {
+        entry["pathway"] for entry in result["alternative_pathways"]
+    }
+
+
+def test_25_decision_material_finding_uses_resolver_for_all_ten_records() -> None:
+    for record in RECORDS:
+        result = _decide(record)
+        finding = _material_finding(result)
+        profile = resolve_material_profile(record)
+
+        assert set(finding) == FINDING_KEYS
+        assert finding["source_fields"] == profile["source_fields"]
+        for key, value in profile.items():
+            assert finding["value"][key] == value
+        assert (
+            finding["value"]["classification_source"]
+            == "material_profile.resolve_material_profile"
+        )
+        assert finding["value"]["material_class"] in {
+            "rare_earth",
+            "non_rare_earth",
+            "no_magnet",
+            "unknown",
+            "mixed_or_unresolved",
+        }
+        assert finding["interpretation"].startswith(
+            f"Material profile: {profile['category']}."
+        )
+
+
+def test_26_unverified_ndfeb_is_rare_earth_candidate_only() -> None:
+    result = _decide(RECORDS[0])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert profile["material_class"] == "rare_earth"
+    assert profile["laboratory_verified"] is False
+    assert _finding(result, "DEC_COMPOSITION_GATE")["value"]["permitted"] is False
+    assert result["recommended_pathway"] == "further_inspection"
+    assert result["decision_status"] == "insufficient_information"
+    assert "rare_earth_recovery" not in _routes(result)
+    assert (
+        _finding(result, "DEC_UNVERIFIED_FALLBACK")["value"]["rare_earth_route_triggered"]
+        is False
+    )
+
+
+def test_27_unverified_smco_is_rare_earth_candidate_only() -> None:
+    result = _decide(RECORDS[1])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert profile["material_label"] == "SmCo"
+    assert profile["laboratory_verified"] is False
+    assert result["recommended_pathway"] == "further_inspection"
+    assert result["decision_status"] == "insufficient_information"
+    assert "rare_earth_recovery" not in _routes(result)
+
+
+def test_28_unverified_ferrite_is_not_rare_earth() -> None:
+    result = _decide(RECORDS[4])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert profile["material_class"] == "non_rare_earth"
+    assert profile["laboratory_verified"] is False
+    assert result["recommended_pathway"] == "further_inspection"
+    assert "rare_earth_recovery" not in _routes(result)
+
+
+def test_29_alnico_is_never_rare_earth() -> None:
+    unverified = _decide(_scenario_record(magnet_type="AlNiCo", magnet_composition="UNVERIFIED"))
+    assert _material_value(unverified)["category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert unverified["recommended_pathway"] == "further_inspection"
+    assert "rare_earth_recovery" not in _routes(unverified)
+
+    verified = _decide(_lab_record("AlNiCo", with_process=True))
+    assert _material_value(verified)["category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert verified["recommended_pathway"] == "direct_magnet_recycling"
+    assert verified["decision_status"] == "recommended_for_assessment"
+    assert "rare_earth_recovery" not in _routes(verified)
+
+
+def test_30_no_permanent_magnet_preserves_documented_absence_requirements() -> None:
+    demo_result = _decide(RECORDS[2])
+    demo_profile = _material_value(demo_result)
+
+    assert demo_profile["category"] == CATEGORY_NO_PERMANENT_MAGNET
+    assert demo_profile["presence"] is False
+    assert demo_profile["documented_absence"] is False
+    assert demo_result["recommended_pathway"] == "conventional_motor_recycling"
+    assert demo_result["decision_status"] == "potential_pathway"
+    assert _finding(demo_result, "DEC_NO_MAGNET")["value"]["absence_documented"] is False
+
+    documented = _scenario_record(2)
+    documented["data_source"] = "manufacturer_declaration"
+    documented["passport_status"] = "Verified Record"
+    _set_provenance(
+        documented,
+        "permanent_magnet_present",
+        origin="manufacturer_declared",
+        verification="declared",
+        evidence_ref="doc://synthetic-teardown/003",
+    )
+    documented_result = _decide(documented)
+
+    assert _material_value(documented_result)["documented_absence"] is True
+    assert documented_result["recommended_pathway"] == "conventional_motor_recycling"
+    assert documented_result["decision_status"] == "recommended_for_assessment"
+    assert documented_result["decision_status"] != "confirmed_recovery_route"
+
+
+def test_31_unknown_presence_is_preserved_and_forces_inspection() -> None:
+    for index in (6, 8):
+        result = _decide(RECORDS[index])
+        profile = _material_value(result)
+
+        assert profile["category"] == CATEGORY_UNKNOWN
+        assert profile["presence"] == "UNKNOWN"
+        assert profile["presence"] is not False
+        assert profile["presence_unresolved"] is True
+        assert result["recommended_pathway"] == "further_inspection"
+        assert result["decision_status"] == "insufficient_information"
+        assert _finding(result, "DEC_UNKNOWN_PRESENCE")["value"][
+            "permanent_magnet_present"
+        ] == "UNKNOWN"
+        assert "direct_magnet_recycling" not in _routes(result)
+        assert "rare_earth_recovery" not in _routes(result)
+
+
+def test_32_unknown_material_is_not_a_recovery_route() -> None:
+    fixture = _scenario_record(magnet_type="UNKNOWN", magnet_composition="UNKNOWN")
+    result = _decide(fixture)
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_UNKNOWN
+    assert profile["magnet_type"] == "UNKNOWN"
+    assert profile["presence"] is True
+    assert result["recommended_pathway"] == "further_inspection"
+    assert result["decision_status"] == "insufficient_information"
+    assert _finding(result, "DEC_UNKNOWN_PRESENCE")
+    assert _requirement(result, "magnet_type_resolution") is not None
+    assert "direct_magnet_recycling" not in _routes(result)
+    assert "rare_earth_recovery" not in _routes(result)
+
+
+def test_33_explicit_mixed_material_forces_further_inspection() -> None:
+    fixture = _scenario_record(magnet_type="NdFeB+Ferrite")
+    result = _decide(fixture)
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_MIXED_OR_UNRESOLVED
+    assert profile["is_mixed"] is True
+    assert result["recommended_pathway"] == "further_inspection"
+    assert result["decision_status"] == "insufficient_information"
+    assert _finding(result, "DEC_MIXED_MATERIAL")["value"]["is_mixed"] is True
+    assert _requirement(result, "material_declaration_resolution") is not None
+    assert not [
+        finding
+        for finding in result["decision_findings"]
+        if finding["rule_id"] in {"DEC_RARE_EARTH_ROUTE", "DEC_NON_RARE_EARTH_ROUTE"}
+    ]
+    assert "rare_earth_recovery" not in _routes(result)
+    assert "direct_magnet_recycling" not in _routes(result)
+
+
+def test_34_conflicting_type_and_composition_forces_further_inspection() -> None:
+    fixture = _scenario_record(magnet_type="NdFeB", magnet_composition="Ferrite")
+    result = _decide(fixture)
+    profile = _material_value(result)
+    mixed_finding = _finding(result, "DEC_MIXED_MATERIAL")
+
+    assert profile["category"] == CATEGORY_MIXED_OR_UNRESOLVED
+    assert profile["is_conflicting"] is True
+    assert mixed_finding["value"]["is_conflicting"] is True
+    assert result["recommended_pathway"] == "further_inspection"
+    assert result["decision_status"] == "insufficient_information"
+    assert "rare_earth_recovery" not in _routes(result)
+    assert "direct_magnet_recycling" not in _routes(result)
+
+
+def test_35_valid_laboratory_verified_ndfeb_uses_rare_earth_branch() -> None:
+    result = _decide(_lab_record("NdFeB", with_process=True))
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert profile["laboratory_verified"] is True
+    assert profile["evidence_state"] == "LABORATORY_VERIFIED"
+    assert _finding(result, "DEC_COMPOSITION_GATE")["value"]["permitted"] is True
+    assert result["recommended_pathway"] == "rare_earth_recovery"
+    assert result["decision_status"] == "confirmed_recovery_route"
+    assert _finding(result, "DEC_RARE_EARTH_ROUTE")["value"]["confirmation_ready"] is True
+    assert result["demo_data_warning"] is None
+
+
+def test_36_valid_laboratory_verified_smco_uses_rare_earth_branch() -> None:
+    result = _decide(_lab_record("SmCo", with_process=True))
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert profile["material_label"] == "SmCo"
+    assert profile["laboratory_verified"] is True
+    assert result["recommended_pathway"] == "rare_earth_recovery"
+    assert result["decision_status"] == "confirmed_recovery_route"
+    assert _finding(result, "DEC_RARE_EARTH_ROUTE")["value"]["material_class"] == "rare_earth"
+
+
+def test_37_valid_laboratory_verified_ferrite_never_uses_rare_earth_branch() -> None:
+    result = _decide(_lab_record("Ferrite", with_process=True))
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert profile["laboratory_verified"] is True
+    assert result["recommended_pathway"] == "direct_magnet_recycling"
+    assert result["decision_status"] == "recommended_for_assessment"
+    assert (
+        _finding(result, "DEC_NON_RARE_EARTH_ROUTE")["value"]["rare_earth_recovery"]
+        is False
+    )
+    assert "rare_earth_recovery" not in _routes(result)
+
+
+def test_38_missing_laboratory_evidence_is_not_a_lab_claim() -> None:
+    fixture = _lab_record("NdFeB", with_process=True, evidence_ref=None)
+    result = _decide(fixture)
+    profile = _material_value(result)
+
+    assert profile["laboratory_verified"] is False
+    assert profile["evidence_state"] == "LAB_EVIDENCE_INCOMPLETE"
+    assert _finding(result, "DEC_COMPOSITION_GATE")["value"]["permitted"] is False
+    assert result["recommended_pathway"] == "further_inspection"
+    assert result["decision_status"] == "insufficient_information"
+    assert "rare_earth_recovery" not in _routes(result)
+
+
+def test_39_demo_laboratory_like_metadata_is_suppressed() -> None:
+    fixture = _lab_record("NdFeB", with_process=True, demo=True)
+    result = _decide(fixture)
+    profile = _material_value(result)
+
+    assert profile["is_demo"] is True
+    assert profile["laboratory_verified"] is False
+    assert profile["evidence_state"] == "DEMO_SUPPRESSED"
+    assert _finding(result, "DEC_DEMO_CAP")["value"]["is_demo"] is True
+    assert _finding(result, "DEC_COMPOSITION_GATE")["value"]["permitted"] is False
+    assert result["decision_status"] != "confirmed_recovery_route"
+    assert result["recommended_pathway"] != "rare_earth_recovery"
+
+
+def test_40_process_and_disassembly_restrictions_are_preserved() -> None:
+    no_process = _decide(_lab_record("NdFeB", with_process=False))
+    assert no_process["recommended_pathway"] == "rare_earth_recovery"
+    assert no_process["decision_status"] == "recommended_for_assessment"
+    assert _finding(no_process, "DEC_PROCESS_FEASIBILITY")["value"]["complete"] is False
+    assert _requirement(no_process, "process_feasibility_evidence") is not None
+
+    no_disassembly = _decide(
+        _lab_record("NdFeB", with_process=True, disassembly="UNKNOWN")
+    )
+    assert no_disassembly["decision_status"] != "confirmed_recovery_route"
+    assert _finding(no_disassembly, "DEC_DISASSEMBLY_GAP")
+    assert _requirement(no_disassembly, "disassembly_procedure") is not None
+    assert (
+        _finding(no_disassembly, "DEC_RARE_EARTH_ROUTE")["value"]["confirmation_ready"]
+        is False
+    )
+
+
+def test_41_all_controlled_pathways_and_statuses_remain_reachable() -> None:
+    cases = [
+        (
+            _lab_record("NdFeB", with_process=True, with_condition=True),
+            "motor_reuse_remanufacturing",
+            "recommended_for_assessment",
+        ),
+        (
+            _lab_record("NdFeB", with_process=True),
+            "rare_earth_recovery",
+            "confirmed_recovery_route",
+        ),
+        (
+            _lab_record("Ferrite", with_process=True),
+            "direct_magnet_recycling",
+            "recommended_for_assessment",
+        ),
+        (RECORDS[2], "conventional_motor_recycling", "potential_pathway"),
+        (RECORDS[0], "further_inspection", "insufficient_information"),
+    ]
+    seen_pathways: set[str] = set()
+    seen_statuses: set[str] = set()
+
+    for record, pathway, status in cases:
+        result = _decide(record)
+        assert (result["recommended_pathway"], result["decision_status"]) == (
+            pathway,
+            status,
+        )
+        seen_pathways.add(result["recommended_pathway"])
+        seen_statuses.add(result["decision_status"])
+
+    assert seen_pathways == PATHWAY_IDS
+    assert seen_statuses == STATUS_IDS
+
+
+def test_42_topology_cogging_power_and_identification_do_not_change_profile() -> None:
+    baseline = _material_finding(_decide(RECORDS[0]))
+    fixture = _scenario_record(
+        motor_type="Induction",
+        cogging_observation="observed",
+        power_density_w_per_kg=999.9,
+        identification_method="ocr",
+    )
+    changed = _material_finding(_decide(fixture))
+
+    assert changed == baseline
+    for excluded in (
+        "motor_type",
+        "cogging_observation",
+        "power_density_w_per_kg",
+        "identification_method",
+    ):
+        assert excluded not in baseline["source_fields"]

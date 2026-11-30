@@ -20,12 +20,22 @@ from pathlib import Path
 import pytest
 
 PROJECT_DIR = Path(__file__).resolve().parent
-SCREENING_DIR = PROJECT_DIR / "src" / "screening"
-for path in (str(SCREENING_DIR), str(PROJECT_DIR)):
+SRC_DIR = PROJECT_DIR / "src"
+SCREENING_DIR = SRC_DIR / "screening"
+for path in (str(SCREENING_DIR), str(SRC_DIR), str(PROJECT_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
+from material_profile import (  # noqa: E402
+    CATEGORY_MIXED_OR_UNRESOLVED,
+    CATEGORY_NO_PERMANENT_MAGNET,
+    CATEGORY_NON_RARE_EARTH_MAGNET,
+    CATEGORY_RARE_EARTH_CANDIDATE,
+    CATEGORY_UNKNOWN,
+    resolve_material_profile,
+)
 from screening import (  # noqa: E402
+    MATERIAL_PROFILE_RULE_ID,
     REQUIRED_FIELDS,
     SCREENING_STATUS,
     SCREENING_VERSION,
@@ -333,3 +343,271 @@ def test_17_evidence_gate_with_synthetic_laboratory_fixture() -> None:
 
 def test_18_database_file_unchanged() -> None:
     assert hashlib.sha256(DB_PATH.read_bytes()).hexdigest() == DB_HASH_BEFORE
+
+
+def _material_finding(result: dict) -> dict:
+    return _finding(result, MATERIAL_PROFILE_RULE_ID)
+
+
+def _material_value(result: dict) -> dict:
+    return _material_finding(result)["value"]
+
+
+def test_19_existing_rule_ids_preserved_and_material_rule_added() -> None:
+    existing_rule_ids = [
+        "SENTINEL_HANDLING",
+        "POWER_DENSITY_CONSISTENCY",
+        "TOPOLOGY_APPLICABILITY",
+        "MAGNET_PRESENCE",
+        "COMPOSITION_GATE",
+        "DEMO_LABEL",
+        "COGGING_OBSERVATION",
+        "COMPLETENESS",
+        "RECYCLING_CONTEXT",
+    ]
+    for record in RECORDS:
+        result = screen_passport(record)
+        rule_ids = [finding["rule_id"] for finding in result["screening_findings"]]
+
+        for rule_id in existing_rule_ids:
+            assert rule_ids.count(rule_id) == 1
+        assert rule_ids.count(MATERIAL_PROFILE_RULE_ID) == 1
+        assert len(rule_ids) == len(existing_rule_ids) + 1
+        assert result["screening_status"] == "inconclusive"
+
+
+def test_20_unverified_ndfeb_is_a_candidate_not_a_confirmation() -> None:
+    result = screen_passport(RECORDS[0])
+    profile = _material_value(result)
+
+    assert profile == resolve_material_profile(RECORDS[0])
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert profile["evidence_state"] == "UNVERIFIED"
+    assert profile["composition_verification_status"] == "unverified"
+    assert profile["laboratory_verified"] is False
+    assert _finding(result, "COMPOSITION_GATE")["value"]["permitted"] is False
+    assert (
+        "does not confirm rare-earth chemistry"
+        in _material_finding(result)["interpretation"]
+    )
+
+
+def test_21_unverified_smco_is_a_candidate_not_a_confirmation() -> None:
+    result = screen_passport(RECORDS[1])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert profile["material_label"] == "SmCo"
+    assert profile["evidence_state"] == "UNVERIFIED"
+    assert profile["laboratory_verified"] is False
+
+
+def test_22_unverified_ferrite_is_not_rare_earth() -> None:
+    result = screen_passport(RECORDS[4])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert profile["material_label"] == "Ferrite"
+    assert profile["evidence_state"] == "UNVERIFIED"
+    assert "not rare-earth" in profile["reason"]
+
+
+def test_23_alnico_is_not_rare_earth() -> None:
+    result = screen_passport(RECORDS[9])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_NON_RARE_EARTH_MAGNET
+    assert profile["material_label"] == "AlNiCo"
+    assert profile["laboratory_verified"] is False
+
+
+def test_24_induction_demo_no_magnet_is_not_documented_absence() -> None:
+    result = screen_passport(RECORDS[2])
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_NO_PERMANENT_MAGNET
+    assert profile["presence"] is False
+    assert profile["documented_absence"] is False
+    assert profile["evidence_state"] == "NOT_APPLICABLE"
+    assert _material_finding(result)["evidence_tier"] == "not_applicable"
+    assert "not independently documented" in profile["reason"]
+
+
+def test_25_unknown_presence_is_preserved_in_material_profile() -> None:
+    for index in (6, 8):  # MAGNETO-MTR-007 and MAGNETO-MTR-009
+        result = screen_passport(RECORDS[index])
+        profile = _material_value(result)
+
+        assert profile["category"] == CATEGORY_UNKNOWN
+        assert profile["presence"] == "UNKNOWN"
+        assert profile["presence"] is not False
+        assert profile["presence_unresolved"] is True
+        assert _finding(result, "MAGNET_PRESENCE")["value"] == "UNKNOWN"
+
+
+def test_26_unknown_magnet_type_is_not_converted() -> None:
+    fixture = copy.deepcopy(RECORDS[0])
+    fixture["magnet_type"] = "UNKNOWN"
+
+    result = screen_passport(fixture)
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_UNKNOWN
+    assert profile["magnet_type"] == "UNKNOWN"
+    assert profile["presence"] is True
+
+
+def test_27_explicit_mixed_material_is_unresolved() -> None:
+    fixture = copy.deepcopy(RECORDS[0])
+    fixture["magnet_type"] = "NdFeB+Ferrite"
+
+    result = screen_passport(fixture)
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_MIXED_OR_UNRESOLVED
+    assert profile["is_mixed"] is True
+    assert "MIXED_OR_UNRESOLVED" in _material_finding(result)["interpretation"]
+    assert "does not confirm" not in profile["reason"]
+
+
+def test_28_unrecognized_material_is_unresolved() -> None:
+    fixture = copy.deepcopy(RECORDS[0])
+    fixture["magnet_type"] = "Unobtainium"
+
+    result = screen_passport(fixture)
+    profile = _material_value(result)
+
+    assert profile["category"] == CATEGORY_MIXED_OR_UNRESOLVED
+    assert profile["is_mixed"] is False
+    assert "unrecognized" in profile["reason"]
+
+
+def _laboratory_fixture(*, evidence_ref: str | None = "lab-report-LAB-123") -> dict:
+    fixture = copy.deepcopy(RECORDS[0])
+    fixture["data_source"] = "laboratory_verified"
+    fixture["passport_status"] = "Verified"
+    fixture["demo_scenario"] = "synthetic_laboratory_fixture"
+    fixture["composition_verification_status"] = "laboratory_verified"
+    fixture["magnet_composition"] = "NdFeB"
+    fixture["magnet_grade"] = "N42"
+    provenance = fixture["field_provenance"]["magnet_composition"]
+    provenance["origin"] = "laboratory_verified"
+    provenance["verification"] = "verified"
+    provenance["evidence_ref"] = evidence_ref
+    provenance["confidence"] = 0.95
+    return fixture
+
+
+def test_29_valid_laboratory_fixture_is_profile_only_not_new_screening_status() -> None:
+    fixture = _laboratory_fixture()
+    before = copy.deepcopy(fixture)
+
+    result = screen_passport(fixture)
+    profile = _material_value(result)
+
+    assert profile["laboratory_verified"] is True
+    assert profile["evidence_state"] == "LABORATORY_VERIFIED"
+    assert profile["category"] == CATEGORY_RARE_EARTH_CANDIDATE
+    assert _finding(result, "COMPOSITION_GATE")["value"]["permitted"] is True
+    assert _material_finding(result)["evidence_tier"] == "laboratory_verified"
+    assert result["screening_status"] == "inconclusive"
+    assert fixture == before
+
+
+def test_30_incomplete_laboratory_evidence_is_not_a_lab_claim() -> None:
+    fixture = _laboratory_fixture(evidence_ref=None)
+
+    result = screen_passport(fixture)
+    profile = _material_value(result)
+
+    assert profile["laboratory_verified"] is False
+    assert profile["evidence_state"] == "LAB_EVIDENCE_INCOMPLETE"
+    assert _finding(result, "COMPOSITION_GATE")["value"]["permitted"] is False
+    assert _material_finding(result)["evidence_tier"] == "unverified"
+    assert "not laboratory verified" in _material_finding(result)["interpretation"]
+
+
+def test_31_demo_laboratory_like_labels_are_suppressed() -> None:
+    fixture = _laboratory_fixture()
+    fixture["data_source"] = "demo_record"
+    fixture["passport_status"] = "Demo Record"
+
+    result = screen_passport(fixture)
+    profile = _material_value(result)
+
+    assert profile["is_demo"] is True
+    assert profile["evidence_state"] == "DEMO_SUPPRESSED"
+    assert profile["laboratory_verified"] is False
+    assert _finding(result, "COMPOSITION_GATE")["value"]["permitted"] is False
+    assert "demo" in profile["reason"].lower()
+
+
+def test_32_all_ten_demo_records_have_differentiated_material_profiles() -> None:
+    expected_categories = {
+        "MAGNETO-MTR-001": CATEGORY_RARE_EARTH_CANDIDATE,
+        "MAGNETO-MTR-002": CATEGORY_RARE_EARTH_CANDIDATE,
+        "MAGNETO-MTR-003": CATEGORY_NO_PERMANENT_MAGNET,
+        "MAGNETO-MTR-004": CATEGORY_RARE_EARTH_CANDIDATE,
+        "MAGNETO-MTR-005": CATEGORY_NON_RARE_EARTH_MAGNET,
+        "MAGNETO-MTR-006": CATEGORY_RARE_EARTH_CANDIDATE,
+        "MAGNETO-MTR-007": CATEGORY_UNKNOWN,
+        "MAGNETO-MTR-008": CATEGORY_RARE_EARTH_CANDIDATE,
+        "MAGNETO-MTR-009": CATEGORY_UNKNOWN,
+        "MAGNETO-MTR-010": CATEGORY_NON_RARE_EARTH_MAGNET,
+    }
+    assert {record["motor_id"] for record in RECORDS} == set(expected_categories)
+
+    serialized_profiles: set[str] = set()
+    for record in RECORDS:
+        result = screen_passport(record)
+        profile = _material_value(result)
+        finding = _material_finding(result)
+
+        assert profile == resolve_material_profile(record)
+        assert profile["motor_id"] == record["motor_id"]
+        assert profile["category"] == expected_categories[record["motor_id"]]
+        assert profile["is_demo"] is True
+        assert profile["laboratory_verified"] is False
+        assert profile["evidence_state"] in {
+            "UNVERIFIED",
+            "NOT_APPLICABLE",
+            "UNKNOWN",
+        }
+        assert finding["evidence_tier"] in {
+            "unverified",
+            "not_applicable",
+            "unknown",
+        }
+        serialized_profiles.add(json.dumps(profile, sort_keys=True))
+
+    assert len(serialized_profiles) >= len(set(expected_categories.values()))
+
+
+def test_33_topology_cogging_and_power_do_not_change_material_finding() -> None:
+    baseline_finding = _material_finding(screen_passport(RECORDS[0]))
+    fixture = copy.deepcopy(RECORDS[0])
+    fixture["motor_type"] = "Induction Motor"
+    fixture["cogging_observation"] = "observed"
+    fixture["power_density_w_per_kg"] = 999.9
+    fixture["identification_method"] = "ocr"
+
+    changed_finding = _material_finding(screen_passport(fixture))
+
+    assert changed_finding == baseline_finding
+    for excluded in (
+        "motor_type",
+        "cogging_observation",
+        "power_density_w_per_kg",
+        "identification_method",
+    ):
+        assert excluded not in baseline_finding["source_fields"]
+    for included in (
+        "permanent_magnet_present",
+        "magnet_type",
+        "magnet_composition",
+        "composition_verification_status",
+        "field_provenance",
+        "data_source",
+        "passport_status",
+    ):
+        assert included in baseline_finding["source_fields"]

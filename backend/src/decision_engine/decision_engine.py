@@ -15,6 +15,16 @@ import copy
 import math
 from typing import Any
 
+from material_profile import (
+    CATEGORY_IDS,
+    CATEGORY_MIXED_OR_UNRESOLVED,
+    CATEGORY_NO_PERMANENT_MAGNET,
+    CATEGORY_NON_RARE_EARTH_MAGNET,
+    CATEGORY_RARE_EARTH_CANDIDATE,
+    CATEGORY_UNKNOWN,
+    resolve_material_profile,
+)
+
 DECISION_VERSION = "0.1.0"
 
 PATHWAY_MOTOR_REUSE = "motor_reuse_remanufacturing"
@@ -363,13 +373,22 @@ def _condition_assessment(passport: dict[str, Any], is_demo: bool) -> dict[str, 
     }
 
 
-def _material_class(magnet_type: Any) -> str:
-    key = magnet_type.strip().upper() if isinstance(magnet_type, str) else ""
-    if key in {"NDFEB", "ND-FEB", "SMCO"}:
-        return "rare_earth"
-    if key in {"FERRITE", "ALNICO", "CERAMIC", "OTHER"}:
-        return "non_rare_earth"
-    return "unrecognized"
+_MATERIAL_CLASS_BY_CATEGORY = {
+    CATEGORY_RARE_EARTH_CANDIDATE: "rare_earth",
+    CATEGORY_NON_RARE_EARTH_MAGNET: "non_rare_earth",
+    CATEGORY_NO_PERMANENT_MAGNET: "no_magnet",
+    CATEGORY_UNKNOWN: "unknown",
+    CATEGORY_MIXED_OR_UNRESOLVED: "mixed_or_unresolved",
+}
+
+
+def _material_profile_state(passport: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """Return the resolver profile and its decision-internal class label."""
+    profile = resolve_material_profile(passport)
+    category = profile["category"]
+    if category not in CATEGORY_IDS or category not in _MATERIAL_CLASS_BY_CATEGORY:
+        raise ValueError("Material profile returned an unsupported category.")
+    return profile, _MATERIAL_CLASS_BY_CATEGORY[category]
 
 
 def _has_power_mismatch(findings: list[dict[str, Any]]) -> bool:
@@ -416,12 +435,10 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
     process = _process_feasibility(passport, is_demo)
     condition = _condition_assessment(passport, is_demo)
 
-    presence_finding = _finding(findings_in, "MAGNET_PRESENCE")
-    presence = (
-        copy.deepcopy(presence_finding.get("value"))
-        if presence_finding is not None
-        else "UNKNOWN"
-    )
+    profile, material_class = _material_profile_state(passport)
+    material_category = profile["category"]
+    presence = copy.deepcopy(profile["presence"])
+
     topology_finding = _finding(findings_in, "TOPOLOGY_APPLICABILITY")
     topology_value = (
         topology_finding.get("value")
@@ -431,23 +448,16 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
     )
     topology_category = topology_value.get("category", "unrecognized")
 
-    magnet_type = passport.get("magnet_type")
-    material_class = _material_class(magnet_type)
-    composition_status = passport.get("composition_verification_status")
+    magnet_type = profile["magnet_type"]
+    composition_status = profile["composition_verification_status"]
     disassembly_ok = _has_text(passport.get("disassembly_information"))
     power_mismatch = _has_power_mismatch(findings_in)
 
-    presence_prov = _provenance(passport, "permanent_magnet_present")
-    presence_origin = presence_prov.get("origin")
-    absence_documented = (
-        not is_demo
-        and isinstance(presence_origin, str)
-        and presence_origin in _TRUSTED_ORIGINS
-        and _has_text(presence_prov.get("evidence_ref"))
-    )
+    absence_documented = profile["documented_absence"]
 
     documented_candidate = (
         not is_demo
+        and material_class in {"rare_earth", "non_rare_earth"}
         and isinstance(composition_status, str)
         and composition_status in _DOCUMENTED_STATUSES
         and _has_text(_provenance(passport, "magnet_composition").get("evidence_ref"))
@@ -495,6 +505,33 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
             else "Record is not labelled as demo; demo cap was not applied."
         ),
         "demo_record" if is_demo else str(overall_tier),
+    )
+
+    material_profile_value = {
+        **profile,
+        "material_class": material_class,
+        "classification_source": "material_profile.resolve_material_profile",
+    }
+    if profile["laboratory_verified"]:
+        material_tier = "laboratory_verified"
+    elif profile["evidence_state"] == "NOT_APPLICABLE":
+        material_tier = "not_applicable"
+    elif profile["evidence_state"] == "UNKNOWN":
+        material_tier = "unknown"
+    elif is_demo:
+        material_tier = "demo_record"
+    else:
+        material_tier = str(overall_tier)
+    _add_finding(
+        findings,
+        "DEC_MATERIAL_PROFILE",
+        profile["source_fields"],
+        material_profile_value,
+        f"Material profile: {material_category}. {profile['reason']} "
+        "Decision classification came only from the centralized resolver and "
+        "explicit passport fields; topology, cogging, power density, QR, OCR, "
+        "and photographs were not used to infer chemistry.",
+        material_tier,
     )
 
     _add_finding(
@@ -591,7 +628,7 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
             True,
         )
 
-    if presence is False:
+    if presence is False and material_category == CATEGORY_NO_PERMANENT_MAGNET:
         no_magnet_details = all(
             _is_absent_magnet_detail(passport.get(field))
             for field in _NO_MAGNET_DETAIL_FIELDS
@@ -604,11 +641,10 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
     else:
         no_magnet = False
 
-    unknown_presence = presence == "UNKNOWN" or (
-        not isinstance(presence, bool) and _is_sentinel(presence)
-    )
+    unknown_presence = profile["presence_unresolved"]
     unknown_type = presence is not False and (
-        magnet_type is None
+        material_category == CATEGORY_UNKNOWN
+        or magnet_type is None
         or (isinstance(magnet_type, str) and magnet_type in {"UNKNOWN", "UNVERIFIED"})
     )
 
@@ -671,6 +707,34 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
             "committing to conventional recycling.",
             True,
         )
+    elif material_category == CATEGORY_MIXED_OR_UNRESOLVED:
+        recommended_pathway = PATHWAY_FURTHER_INSPECTION
+        decision_status = STATUS_INSUFFICIENT
+        primary_reason = (
+            "Material declaration is mixed, conflicting, or unrecognized; "
+            "no specific recovery route is selected."
+        )
+        _add_finding(
+            findings,
+            "DEC_MIXED_MATERIAL",
+            ["magnet_type", "magnet_composition", "permanent_magnet_present"],
+            {
+                "material_category": material_category,
+                "is_mixed": profile["is_mixed"],
+                "is_conflicting": profile["is_conflicting"],
+                "reason": copy.deepcopy(profile["reason"]),
+            },
+            primary_reason,
+            str(overall_tier),
+        )
+        _add_requirement(
+            requirements,
+            seen_requirements,
+            "material_declaration_resolution",
+            "Resolve magnet presence and material declaration from explicit "
+            "evidence; do not infer chemistry from topology or physical cues.",
+            True,
+        )
     elif unknown_presence or unknown_type:
         recommended_pathway = PATHWAY_FURTHER_INSPECTION
         decision_status = STATUS_INSUFFICIENT
@@ -705,7 +769,10 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
                 "classification, power density, or cogging.",
                 True,
             )
-    elif gate["permitted"] and presence is True:
+    elif gate["permitted"] and presence is True and material_class in {
+        "rare_earth",
+        "non_rare_earth",
+    }:
         if material_class == "rare_earth":
             recommended_pathway = PATHWAY_RARE_EARTH_RECOVERY
             quantity_ok = _positive_number(passport.get("magnet_mass_g"))
@@ -886,7 +953,11 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
             ["motor_type", "condition_assessment"],
             recommended_pathway,
         )
-    if presence is True and recommended_pathway != PATHWAY_DIRECT_MAGNET_RECYCLING:
+    if (
+        presence is True
+        and material_class not in {"unknown", "mixed_or_unresolved"}
+        and recommended_pathway != PATHWAY_DIRECT_MAGNET_RECYCLING
+    ):
         _add_alternative(
             alternatives,
             PATHWAY_DIRECT_MAGNET_RECYCLING,
@@ -938,6 +1009,11 @@ def decide_pathway(passport: dict, screening_result: dict) -> dict:
     explanation_parts.append(
         f"Motor {motor_id}: recommended pathway {recommended_pathway}; decision "
         f"status {decision_status}. {primary_reason}"
+    )
+    explanation_parts.append(
+        f"Material profile: {material_category}. {profile['reason']} "
+        "Classification came from explicit passport fields through the "
+        "centralized resolver only."
     )
     if gate["permitted"]:
         explanation_parts.append(

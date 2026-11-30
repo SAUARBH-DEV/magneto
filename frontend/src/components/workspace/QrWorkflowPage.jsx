@@ -26,6 +26,8 @@ export function QrWorkflowPage({
   activePassport,
   activeScreening,
   activeDecision,
+  activeRecommendations,
+  recommendationState,
   onSelectQrFile,
   onQrFileError,
   onRemoveQrFile,
@@ -66,6 +68,8 @@ export function QrWorkflowPage({
           screening={activeScreening}
           passport={activePassport}
           decision={activeDecision}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={onOpenScreening ? () => onOpenScreening() : undefined}
           embedded
@@ -86,6 +90,8 @@ export function QrWorkflowPage({
           decision={activeDecision}
           passport={activePassport}
           screening={activeScreening}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={onOpenDecision ? () => onOpenDecision() : undefined}
           embedded

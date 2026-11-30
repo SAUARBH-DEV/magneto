@@ -11,7 +11,9 @@ export function getApiConfig() {
   const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
   const baseUrl = String(env.VITE_API_BASE_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
   const useMockData = String(env.VITE_USE_MOCK_DATA || 'false').trim().toLowerCase() === 'true';
-  const healthCheckPath = String(env.VITE_API_HEALTH_PATH || '').trim();
+  // GET /health is a confirmed backend contract, so use it by default.
+  // The env variable remains available as an explicit override.
+  const healthCheckPath = String(env.VITE_API_HEALTH_PATH || '/health').trim();
   return { baseUrl, useMockData, healthCheckPath };
 }
 
@@ -128,14 +130,14 @@ export async function apiRequest(path, { method = 'POST', body = null, timeoutMs
 }
 
 /**
- * Performs a connectivity check ONLY when VITE_API_HEALTH_PATH is explicitly configured.
- * Never guesses /health or / when the backend contract has not confirmed one.
+ * Performs a connectivity check against the confirmed GET /health endpoint.
+ * VITE_API_HEALTH_PATH can override the path when needed.
  */
 export async function checkApiAvailability() {
   const { healthCheckPath } = getApiConfig();
   if (!healthCheckPath) {
     throw new ApiError(
-      'Connectivity check is pending: set VITE_API_HEALTH_PATH once your backend teammate confirms a health endpoint.',
+      'Connectivity check is disabled because VITE_API_HEALTH_PATH is empty.',
       { code: 'HEALTH_ENDPOINT_UNCONFIGURED' },
     );
   }
