@@ -10,6 +10,7 @@ to disk and the passport database is never modified.
 from __future__ import annotations
 
 import copy
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -65,17 +66,36 @@ class ManualScreeningRequest(BaseModel):
     motor_mass_kg: float = Field(gt=0)
 
 
+DEFAULT_ALLOWED_ORIGINS: list[str] = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+]
+
+
+def _resolve_cors_origins() -> list[str]:
+    """Resolve allowed CORS origins from defaults and optional ALLOWED_ORIGINS env."""
+    raw = os.getenv("ALLOWED_ORIGINS", "").strip()
+    if not raw:
+        return list(DEFAULT_ALLOWED_ORIGINS)
+    if raw == "*":
+        return ["*"]
+    origins = list(DEFAULT_ALLOWED_ORIGINS)
+    for origin in raw.split(","):
+        cleaned = origin.strip()
+        if cleaned and cleaned not in origins:
+            origins.append(cleaned)
+    return origins
+
+
 app = FastAPI(title="Magnet Passport India", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-    ],
+    allow_origins=_resolve_cors_origins(),
+    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["*"],
     allow_credentials=False,
 )
 
