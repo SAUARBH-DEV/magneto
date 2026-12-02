@@ -51,14 +51,14 @@ EXPECTED_LEGACY_HASH = "28a9e3738b10d1a390ed81915965997f188ebdbe6faf7d6a3bd4af67
 # recorded separately in AUTHORIZED_FILE_HASHES and are never folded into this
 # protected snapshot. This baseline was refreshed for the cleaned monorepo
 # assembly, where intentionally excluded local artifacts are absent.
-EXPECTED_PROTECTED_SNAPSHOT = "4C2DA83C5884AC4EFF4BCECBAB3A64AB02EAF161B588BEFCED93E822BF7979DF"
+EXPECTED_PROTECTED_SNAPSHOT = "7BA9EB4F5167E0168FF896D2C5A86E86779A24C880DA71BDD39F2201A0C24930"
 
 # Files intentionally added or changed by completed implementation tasks. They
 # are excluded from the protected snapshot but still verified by exact hash.
 # This test file cannot hash itself reliably, so it is handled separately.
 AUTHORIZED_FILE_HASHES = {
     "src/decision_engine/decision_engine.py": "080e44a189a3d110a87f3b9135b1b9db464a4f5ba71652b59f3f24030fd0e397",
-    "main.py": "c80ddd5eacafb68e4ca57f4f7bb394b2b9b481bb175605af7f049ee2dda6ba07",
+    "main.py": "a7867eb19ddf9fc5d5dac43906fa02247977017faead870dde8cad44fcae62e2",
     "test_api_analyze.py": "f3c34c2b5dd5608d13b45fdead69f71aafd3bd092d71b2144591f1f5b78e8731",
     "src/ocr/__init__.py": "cd6fde8d3c15ba72fab60a317eb368039a620e6854f1bc6264ede47608f5bfbf",
     "src/ocr/preprocessing.py": "fd9701f24a8542eb7c54d2eaa03213c5f93f8f083bd7227f64ee4028efffc18a",
@@ -69,17 +69,19 @@ AUTHORIZED_FILE_HASHES = {
     "test_images/motar_nameplate2.webp": "6552fd8268c744b4f0e665e0bd7ffef9cb44e33e3659d773746f756b6ef5d484",
     "src/screening/manual_screening.py": "ce203de9b221af229c6de08652c1822e1729038eee5333dd664a70e39f294823",
     "test_screening_manual.py": "b09b201f8c282837507004d0a8dcf0fe99e640872508c274c94bcecbc0969d7c",
-    "test_api_screening_manual.py": "6c763c5c0bd3471a2a46c60f7ee38d7be56a70d90a2e6e3e1acc61e091003e5e",
-    "src/recommendations/recommendations.py": "370a1392d0632447cd6b2fa8bdfcbac4690af0d2021c575a7396382bb0dc9753",
+    "test_api_screening_manual.py": "2c129e43fd8ee122fd019efbbc3263dba8aa3125bcd8b1fda708f186220408a9",
+    "src/recommendations/recommendations.py": "d28512920e47b282ff661ef71a87de30c27877c531dbc56ec5e90748abf13992",
     "test_recommendations.py": "84caeec1bf10da2ef6f533668797b04c1e393468a1e19dae1243bfd1d7198fe1",
     "test_api_recommendations.py": "fab0b0c6f108914d224ee4cae434dff6cc56b19d7ae6fff09353e9565507e370",
     "README.md": "a6ed50317fa5cf4e88b49c7ca0d6a0db48e59b9cab3f5148201d016249d5e2fa",
     ".gitignore": "342c4bd9d6a4152eb7f8363db6f9fd2d099ef8dcff7db59b6e0475809cc64754",
-    "PROJECT_STATUS.md": "8b136fc5982e1f403798a192091b07696f78f29caad701a4e9e64085514fd530",
+    "PROJECT_STATUS.md": "af38153af700bef4b57df398ce5439dcf59adde480d5fdb5012b3e84643aa037",
     "src/material_profile.py": "1a62f498e41d1e909593f15ff03f584bfd62d5e48c9f0111a90733b944053e92",
     "test_material_profile.py": "d129add95c6f880bf2a72b849d79492f26715c4ff59d248fa5358e1ffe67a846",
     "src/screening/screening.py": "aa83fa47da8aa96bfc909ea97ac47cb204f1596484ced87632446b88cf7ca5f1",
     "test_screening.py": "8a0c7e8380eb65704b48ed571864413cbef79943579da0d38929c183002b98ae",
+    "src/assessment_service.py": "f1cb188b29369fd78213f6ee056f307cf7d4fc0204282f343ce5b41c324d39c5",
+    "test_api_assess.py": "abaa34f37a446e39a195e5ace4b88531ff9768b3b811bb1c87459efb7da103ee",
 }
 SELF_RELATIVE_PATH = "test_decision_engine.py"
 

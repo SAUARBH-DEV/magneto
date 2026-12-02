@@ -5,6 +5,21 @@ import { ProvenanceBadge } from '../common/ProvenanceBadge';
  * Normalizes either a `{ value, provenance }` object or a plain scalar value
  * into a safe display pair without inventing values.
  */
+function normalizeSentinelDisplay(val, fallbackProvenance) {
+  const str = String(val).trim();
+  const upper = str.toUpperCase();
+  if (upper === 'UNKNOWN') {
+    return { value: 'Unknown', isMissing: true, provenance: PROVENANCE.UNKNOWN };
+  }
+  if (upper === 'UNVERIFIED') {
+    return { value: 'Unverified', isMissing: false, provenance: PROVENANCE.UNVERIFIED };
+  }
+  if (upper === 'NOT_APPLICABLE') {
+    return { value: 'Not applicable', isMissing: false, provenance: PROVENANCE.UNKNOWN };
+  }
+  return { value: str, isMissing: false, provenance: fallbackProvenance };
+}
+
 export function resolvePassportField(rawField, fallbackProvenance = PROVENANCE.UNKNOWN) {
   if (rawField === null || rawField === undefined) {
     return { value: 'Unknown', isMissing: true, provenance: PROVENANCE.UNKNOWN };
@@ -13,19 +28,17 @@ export function resolvePassportField(rawField, fallbackProvenance = PROVENANCE.U
   if (typeof rawField === 'object' && !Array.isArray(rawField)) {
     const val = rawField.value;
     const isEmpty = val === null || val === undefined || String(val).trim() === '';
-    return {
-      value: isEmpty ? 'Unknown' : String(val),
-      isMissing: isEmpty,
-      provenance: isEmpty ? PROVENANCE.UNKNOWN : rawField.provenance || fallbackProvenance,
-    };
+    if (isEmpty) {
+      return { value: 'Unknown', isMissing: true, provenance: PROVENANCE.UNKNOWN };
+    }
+    return normalizeSentinelDisplay(val, rawField.provenance || fallbackProvenance);
   }
 
   const isEmpty = String(rawField).trim() === '';
-  return {
-    value: isEmpty ? 'Unknown' : String(rawField),
-    isMissing: isEmpty,
-    provenance: isEmpty ? PROVENANCE.UNKNOWN : fallbackProvenance,
-  };
+  if (isEmpty) {
+    return { value: 'Unknown', isMissing: true, provenance: PROVENANCE.UNKNOWN };
+  }
+  return normalizeSentinelDisplay(rawField, fallbackProvenance);
 }
 
 export function PassportSectionCard({ title, kicker, icon: Icon, badge = null, children }) {

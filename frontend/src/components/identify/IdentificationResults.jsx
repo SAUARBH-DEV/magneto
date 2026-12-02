@@ -123,6 +123,7 @@ export function IdentificationResults({
   onResetAll,
   onConfirmOperatorReview,
   onApplyReviewToPassportDraft,
+  onOpenPassport = null,
 }) {
   const dimensions = useImageDimensions(motorFile);
   const summary = buildEvidenceSummary({
@@ -306,8 +307,8 @@ export function IdentificationResults({
                 <div className="min-w-0">
                   <h5 className="text-xs font-bold text-white">{field.label}</h5>
                   <p className="mt-0.5 break-words font-mono text-[11px] text-slate-200">
-                    Working value: {String(field.selectedValue)}
-                    {field.unit ? ` ${field.unit}` : ''}
+                    Working value: {field.selectedValue === 'UNKNOWN' ? 'Unknown' : String(field.selectedValue)}
+                    {field.unit && field.selectedValue !== 'UNKNOWN' ? ` ${field.unit}` : ''}
                   </p>
                   <p className="font-mono text-[10px] text-slate-500">
                     Source: {field.selectedSource} · {field.verificationStatus}
@@ -316,7 +317,7 @@ export function IdentificationResults({
                 <div className="flex flex-wrap gap-1.5">
                   {field.missing && (
                     <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-400">
-                      Missing · UNKNOWN
+                      Not supplied
                     </span>
                   )}
                   {field.conflict && (
@@ -408,13 +409,28 @@ export function IdentificationResults({
                 Apply to passport draft
               </button>
             )}
-            {passportDraft && (
+            {passportDraft && onOpenPassport && (
+              <button
+                type="button"
+                onClick={onOpenPassport}
+                className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/20"
+              >
+                Passport draft ready · open Passport
+              </button>
+            )}
+            {passportDraft && !onOpenPassport && (
               <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[10px] font-semibold text-emerald-300">
                 Passport draft ready · view Passport
               </span>
             )}
           </div>
         </div>
+        {passportDraft && (
+          <p className="mt-2 text-[11px] leading-relaxed text-emerald-100/90">
+            The reviewed values are shown in a separate draft. The stored passport record is not
+            changed; open the Passport screen to review the draft and what is still unverified.
+          </p>
+        )}
         <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100">
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
           <p>{summary.safetyNote}</p>

@@ -85,7 +85,7 @@ function ocrDisplayValue(key, normalizedOcr, ocrReviewDraft) {
   const draftField = ocrReviewDraft?.fields?.[key];
   if (draftField && draftField.review_action && draftField.review_action !== 'pending') {
     if (draftField.review_action === 'keep_unknown') {
-      return { value: 'UNKNOWN', provenance: PROVENANCE.UNKNOWN, action: 'Kept UNKNOWN', operatorConfirmed: false };
+      return { value: 'Unknown', provenance: PROVENANCE.UNKNOWN, action: 'Kept unknown', operatorConfirmed: false };
     }
     const operatorConfirmed = Boolean(
       ocrReviewDraft.operator_confirmed && draftField.verification === 'operator_confirmed',
@@ -104,7 +104,7 @@ function ocrDisplayValue(key, normalizedOcr, ocrReviewDraft) {
 
   const field = normalizedOcr?.fields?.[key];
   if (!field) return { value: 'Unknown', provenance: PROVENANCE.UNKNOWN, action: 'Not extracted' };
-  if (field.isUnknown) return { value: 'UNKNOWN', provenance: PROVENANCE.UNKNOWN, action: 'OCR returned UNKNOWN' };
+  if (field.isUnknown) return { value: 'Unknown', provenance: PROVENANCE.UNKNOWN, action: 'Not extracted' };
   return { value: rawDisplay(field.value), provenance: PROVENANCE.OCR_EXTRACTED, action: 'OCR-extracted' };
 }
 
@@ -167,6 +167,7 @@ function SimpleRow({ label, value, strong = false }) {
  */
 export function FinalResultsPage({
   passport = null,
+  qrRetrieved = null,
   screening = null,
   decision = null,
   recommendations = null,
@@ -179,13 +180,16 @@ export function FinalResultsPage({
   assessState = null,
   onNavigate,
 }) {
-  const normalized = normalizePassportForDisplay(passport);
+  const manualResult = assessState?.status === 'success' ? assessState.data : null;
+  const effectivePassport = manualResult?.passport || passport;
+  const normalized = normalizePassportForDisplay(effectivePassport);
   const id = normalized?.identification || {};
   const specs = normalized?.specifications || {};
   const magnet = normalized?.magnet || {};
+  const wasQrRetrieved = qrRetrieved === null ? Boolean(passport) : Boolean(qrRetrieved);
 
   const hasAnyResult = Boolean(
-    passport ||
+    effectivePassport ||
       screening ||
       decision ||
       motorIdState?.data ||
@@ -202,15 +206,48 @@ export function FinalResultsPage({
 
   const cogging = getCoggingEvidence(coggingObservation, normalized);
   const interpretation = interpretationFromScreening(screening);
+  const manualFinding = manualResult?.screening?.screening_findings?.[0]?.value || null;
+  const manualProvenance = manualResult?.provenance || {};
+  const rawManualPower =
+    manualProvenance?.rated_power_kw?.value ??
+    manualResult?.passport?.rated_power_kw ??
+    manualFinding?.rated_power_kw ??
+    null;
+  const rawManualMass =
+    manualProvenance?.motor_mass_kg?.value ??
+    manualResult?.passport?.motor_mass_kg ??
+    manualFinding?.motor_mass_kg ??
+    null;
+  const manualPower =
+    typeof rawManualPower === 'number' && Number.isFinite(rawManualPower) ? rawManualPower : null;
+  const manualMass =
+    typeof rawManualMass === 'number' && Number.isFinite(rawManualMass) ? rawManualMass : null;
+  const manualSpecificPower = manualResult?.calculation?.specific_power_w_per_kg ?? null;
+  const manualPowerLabel = manualPower !== null ? `${manualPower} kW` : 'Not available';
+  const manualMassLabel = manualMass !== null ? `${manualMass} kg` : 'Not available';
+  const manualSpecificPowerLabel =
+    manualSpecificPower !== null ? `${manualSpecificPower} W/kg` : 'Not available';
+
+  const presenceDisplay =
+    effectivePassport?.permanent_magnet_present === true
+      ? 'Present'
+      : effectivePassport?.permanent_magnet_present === false
+        ? 'Absent'
+        : friendlyStatusLabel(effectivePassport?.permanent_magnet_present, 'Unknown');
+  const typeDisplay = friendlyStatusLabel(effectivePassport?.magnet_type, 'Unknown');
+  const compDisplay = friendlyStatusLabel(effectivePassport?.composition_verification_status, 'Unverified');
+  const magnetEvidenceValue = effectivePassport
+    ? `Presence: ${presenceDisplay} · Type: ${typeDisplay} · Composition: ${compDisplay}`
+    : 'Not determined';
   const recordStatus = resolveRecordStatus({
-    passport,
+    passport: effectivePassport,
     normalized,
     recommendations,
     screening,
     decision,
     motorIdState,
     ocrState,
-    qrRetrieved: Boolean(passport),
+    qrRetrieved: wasQrRetrieved,
   });
 
   return (
@@ -227,7 +264,7 @@ export function FinalResultsPage({
           <div className="mt-2">
             <RecordStatusIndicator
               status={recordStatus}
-              retrievalDetail={recordRetrievalDetail(Boolean(passport))}
+              retrievalDetail={recordRetrievalDetail(wasQrRetrieved)}
             />
           </div>
         </div>
@@ -352,6 +389,18 @@ export function FinalResultsPage({
             <SimpleRow label="Motor inspection" value={cogging.value} strong />
             <SimpleRow label="Inspection source" value={cogging.source} />
             <SimpleRow label="Screening status" value={friendlyStatusLabel(screening?.screening_status, 'Not run')} />
+            <SimpleRow label="Magnet evidence" value={magnetEvidenceValue} />
+            <SimpleRow
+              label="Preliminary pathway"
+              value={friendlyStatusLabel(decision?.recommended_pathway, 'Not assessed')}
+            />
+            {manualResult && (
+              <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                <SimpleRow label="Rated power" value={manualPowerLabel} strong />
+                <SimpleRow label="Motor mass" value={manualMassLabel} strong />
+                <SimpleRow label="Specific power" value={manualSpecificPowerLabel} strong />
+              </div>
+            )}
           </div>
 
           <div className="mt-3">
@@ -382,12 +431,12 @@ export function FinalResultsPage({
         </SummaryCard>
 
         <div className="lg:col-span-2">
-          <MaterialVerificationPanel passport={passport} recommendations={recommendations} />
+          <MaterialVerificationPanel passport={effectivePassport} recommendations={recommendations} />
         </div>
 
         <div className="lg:col-span-2">
           <VerificationChecklist
-            passport={passport}
+            passport={effectivePassport}
             normalized={normalized}
             screening={screening}
             decision={decision}

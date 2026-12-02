@@ -29,15 +29,13 @@ const INSPECTION_OPTIONS = [
 function sentinelLabel(value, fallback) {
   const raw = String(value ?? '').trim();
   if (!raw) return fallback;
-  const upper = raw.toUpperCase();
-  if (['UNKNOWN', 'UNVERIFIED', 'NOT_APPLICABLE'].includes(upper)) return upper;
   return friendlyStatusLabel(raw, fallback);
 }
 
 function magnetPresenceLabel(passport) {
   if (passport?.permanent_magnet_present === true) return 'Recorded as present';
   if (passport?.permanent_magnet_present === false) return 'Recorded as absent';
-  return sentinelLabel(passport?.magnet_presence, 'Not determined');
+  return sentinelLabel(passport?.permanent_magnet_present ?? passport?.magnet_presence, 'Not determined');
 }
 
 function materialLabel(passport) {
@@ -45,11 +43,19 @@ function materialLabel(passport) {
   return sentinelLabel(declared, 'Not determined');
 }
 
+function numericDisplay(val, unit) {
+  if (typeof val === 'number' && Number.isFinite(val)) return `${val} ${unit}`;
+  const str = String(val ?? '').trim();
+  if (!str || ['UNKNOWN', 'UNVERIFIED', 'NOT_APPLICABLE'].includes(str.toUpperCase())) return null;
+  const num = Number(str);
+  return Number.isFinite(num) ? `${num} ${unit}` : null;
+}
+
 /**
  * Stage 3 operator view. Records one simple inspection observation and shows
  * only the existing screening result, magnet presence, available material
- * information, verification status, and next action. No calculated power
- * values, research thresholds, or laboratory claims are rendered here.
+ * information, verification status, recorded motor ratings, and next action.
+ * No research thresholds or laboratory claims are rendered here.
  */
 export function PhysicalScreeningCard({
   coggingObservation = 'not_supplied',
@@ -61,10 +67,11 @@ export function PhysicalScreeningCard({
   const groupId = useId();
   const selectedInspection =
     INSPECTION_OPTIONS.find((option) => option.value === coggingObservation) || INSPECTION_OPTIONS[3];
-  const inspectionStatus = friendlyStatusLabel(screening?.screening_status, 'Not run');
+  const inspectionStatus = selectedInspection.label;
+  const screeningStatus = friendlyStatusLabel(screening?.screening_status, 'Not run');
   const verificationStatus = sentinelLabel(
     passport?.composition_verification_status,
-    passport ? 'UNVERIFIED' : 'Not determined',
+    passport ? 'Unverified' : 'Not determined',
   );
   const needsMoreInspection = ['inconclusive', 'uncertain', 'insufficient_information'].some((key) =>
     String(screening?.screening_status || '')
@@ -77,13 +84,23 @@ export function PhysicalScreeningCard({
       : 'Not assessed';
   const nextAction = friendlyStatusLabel(decision?.recommended_pathway, 'Not available');
 
+  const storedPower = numericDisplay(passport?.rated_power_kw, 'kW');
+  const storedMass = numericDisplay(passport?.motor_mass_kg, 'kg');
+  const storedSpecificPower = numericDisplay(passport?.power_density_w_per_kg, 'W/kg');
+
   const summaryRows = [
     { label: 'Motor inspection status', value: inspectionStatus },
+    { label: 'Screening status', value: screeningStatus },
     { label: 'Magnet presence', value: magnetPresenceLabel(passport) },
     { label: 'Available material information', value: materialLabel(passport) },
     { label: 'Material verification status', value: verificationStatus },
     { label: 'More inspection needed', value: needsMoreInspection },
     { label: 'Suggested next step', value: nextAction },
+    ...(storedPower ? [{ label: 'Recorded rated power', value: storedPower }] : []),
+    ...(storedMass ? [{ label: 'Recorded motor mass', value: storedMass }] : []),
+    ...(storedSpecificPower
+      ? [{ label: 'Recorded specific power', value: storedSpecificPower }]
+      : []),
   ];
 
   return (
@@ -160,8 +177,8 @@ export function PhysicalScreeningCard({
       <div className="mt-4 flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-300" aria-hidden="true" />
         <p className="text-[11px] leading-relaxed text-slate-400">
-          Declared magnet details and inspection observations are not laboratory verification. Keep UNKNOWN,
-          UNVERIFIED, and NOT APPLICABLE as separate recorded states.
+          Declared magnet details and inspection observations are not laboratory verification. Unknown,
+          Unverified, and Not applicable remain distinct recorded states.
         </p>
       </div>
     </section>

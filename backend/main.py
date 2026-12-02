@@ -54,6 +54,12 @@ from screening.manual_screening import (  # noqa: E402
     build_manual_screening_response,
 )
 from recommendations.recommendations import recommend  # noqa: E402
+from assessment_service import (  # noqa: E402
+    AssessmentInputError,
+    assess_motor_evidence,
+    list_demo_scenarios,
+)
+from passport_lookup import DEFAULT_PASSPORT_PATH, load_passports, lookup_passport  # noqa: E402
 from screening.screening import screen_passport  # noqa: E402
 
 
@@ -64,6 +70,27 @@ class ManualScreeningRequest(BaseModel):
 
     rated_power_kw: float = Field(gt=0)
     motor_mass_kg: float = Field(gt=0)
+
+
+class QrLookupRequest(BaseModel):
+    """Strict payload for looking up a motor record by already-decoded QR text."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    qr_payload: str = Field(min_length=1, max_length=512)
+
+
+class AssessRequest(BaseModel):
+    """Validated payload for unified Stage 1/2/3/demo shared assessment."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    stage: str | None = None
+    motor_id: str | None = None
+    scenario_id: str | None = None
+    passport: dict[str, Any] | None = None
+    ocr_fields: dict[str, Any] | None = None
+    operator_inputs: dict[str, Any] | None = None
 
 
 DEFAULT_ALLOWED_ORIGINS: list[str] = [
@@ -269,6 +296,64 @@ async def identify(file: UploadFile = File(...)):
     return await run_in_threadpool(identify_passport, frame)
 
 
+@app.post("/api/scan/qr", response_model=None)
+async def scan_qr_payload(request: Request):
+    """Look up a motor record from QR text that was already decoded elsewhere.
+
+    This is a read-only convenience for the optional manual code-entry field. It
+    never accepts or writes an image, never modifies the passport database, and
+    returns the stored record unchanged. The QR text is treated as a motor ID
+    only; no chemistry, condition, or verification claim is inferred.
+    """
+    try:
+        payload = await request.json()
+    except ValueError:
+        return _error_response(422, "VALIDATION_ERROR", "Invalid QR lookup input.")
+
+    try:
+        lookup_request = QrLookupRequest.model_validate(payload)
+    except (ValidationError, ValueError):
+        return _error_response(422, "VALIDATION_ERROR", "Invalid QR lookup input.")
+
+    try:
+        passports = await run_in_threadpool(load_passports, DEFAULT_PASSPORT_PATH)
+    except (OSError, ValueError):
+        return _error_response(
+            503,
+            "PASSPORT_DATABASE_ERROR",
+            "The passport database is unavailable or invalid.",
+        )
+
+    passport = lookup_passport(lookup_request.qr_payload, passports=passports)
+    if passport is None:
+        return {
+            "isMock": False,
+            "status": "NOT_FOUND",
+            "qrPayload": lookup_request.qr_payload,
+            "message": "No matching motor record was found for this QR code.",
+            "passport": None,
+            "screening": None,
+            "decision": None,
+            "recommendations": None,
+        }
+
+    passport_copy = copy.deepcopy(passport)
+    screening_result = screen_passport(passport_copy)
+    decision_result = decide_pathway(passport_copy, screening_result)
+    recommendations_result = recommend(passport, screening_result, decision_result)
+
+    return {
+        "isMock": False,
+        "status": "FOUND",
+        "qrPayload": lookup_request.qr_payload,
+        "confidence": None,
+        "passport": passport,
+        "screening": screening_result,
+        "decision": decision_result,
+        "recommendations": recommendations_result,
+    }
+
+
 @app.post("/analyze", response_model=None)
 async def analyze(file: UploadFile = File(...)):
     """Identify a motor and return its passport, screening, and decision.
@@ -369,3 +454,40 @@ async def screening_manual(request: Request):
         return _error_response(
             422, "VALIDATION_ERROR", "Invalid manual screening input."
         )
+
+
+@app.get("/demo/scenarios", response_model=None)
+def demo_scenarios() -> dict[str, Any]:
+    """Return the three explicit synthetic demonstration scenarios."""
+    return {"scenarios": list_demo_scenarios()}
+
+
+@app.post("/assess", response_model=None)
+async def assess(request: Request):
+    """Evaluate combined Stage 1, Stage 2 (OCR/manual), Stage 3 (physical), or
+    synthetic showcase inputs through the shared screening, decision, and
+    recommendation engines without mutating any stored passport database.
+    """
+    try:
+        payload = await request.json()
+    except ValueError:
+        return _error_response(422, "VALIDATION_ERROR", "Invalid assessment input.")
+
+    try:
+        assess_request = AssessRequest.model_validate(payload)
+    except (ValidationError, ValueError):
+        return _error_response(422, "VALIDATION_ERROR", "Invalid assessment input.")
+
+    try:
+        passports = await run_in_threadpool(load_passports, DEFAULT_PASSPORT_PATH)
+    except (OSError, ValueError):
+        passports = None
+
+    try:
+        return await run_in_threadpool(
+            assess_motor_evidence,
+            assess_request.model_dump(exclude_none=True),
+            passports=passports,
+        )
+    except AssessmentInputError as exc:
+        return _error_response(422, "VALIDATION_ERROR", str(exc))

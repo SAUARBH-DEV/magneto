@@ -68,9 +68,7 @@ export function ScreeningPage({
       passport?.magnet?.composition_verification_status ||
       'UNKNOWN',
   ).trim();
-  const compositionLabel = ['UNKNOWN', 'UNVERIFIED', 'NOT_APPLICABLE'].includes(composition.toUpperCase())
-    ? composition.toUpperCase()
-    : friendlyStatusLabel(composition, 'UNVERIFIED');
+  const compositionLabel = friendlyStatusLabel(composition, 'Unverified');
   const evidenceTier = screening ? friendlyEvidenceTier(screening.evidence_quality) : 'Unavailable';
   const note = screening ? friendlyScreeningSummary(screening) : '';
 
@@ -102,7 +100,7 @@ export function ScreeningPage({
       </div>
 
       <div className="mt-3 space-y-2">
-        <StatusRow label="Motor inspection status" value={status} />
+        <StatusRow label="Screening status" value={status} />
         <StatusRow label="Material verification status" value={compositionLabel} />
         <StatusRow label="Evidence status" value={evidenceTier} />
       </div>

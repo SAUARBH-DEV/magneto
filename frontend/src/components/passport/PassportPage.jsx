@@ -297,7 +297,9 @@ export function PassportPage({
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
             <div className="font-mono text-[10px] text-slate-400 uppercase">Verification status</div>
-            <div className="mt-0.5 text-xs font-semibold text-slate-100">{verificationStatus}</div>
+            <div className="mt-0.5 text-xs font-semibold text-slate-100">
+              {friendlyStatusLabel(verificationStatus, 'Unverified')}
+            </div>
           </div>
         </div>
 

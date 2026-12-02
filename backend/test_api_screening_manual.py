@@ -72,6 +72,7 @@ EXPECTED_ROUTES = {
     "/": {"methods": {"GET"}, "endpoint": "root"},
     "/health": {"methods": {"GET"}, "endpoint": "health"},
     "/identify": {"methods": {"POST"}, "endpoint": "identify"},
+    "/api/scan/qr": {"methods": {"POST"}, "endpoint": "scan_qr_payload"},
     "/analyze": {"methods": {"POST"}, "endpoint": "analyze"},
     "/analyze/recommendations": {
         "methods": {"POST"},
@@ -79,6 +80,8 @@ EXPECTED_ROUTES = {
     },
     "/ocr/extract": {"methods": {"POST"}, "endpoint": "ocr_extract"},
     "/screening/manual": {"methods": {"POST"}, "endpoint": "screening_manual"},
+    "/demo/scenarios": {"methods": {"GET"}, "endpoint": "demo_scenarios"},
+    "/assess": {"methods": {"POST"}, "endpoint": "assess"},
 }
 
 

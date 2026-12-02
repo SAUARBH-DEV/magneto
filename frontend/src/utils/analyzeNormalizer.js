@@ -40,10 +40,13 @@ function makeBackendField(passport, key, { unit = '', booleanLabels = null } = {
   if (typeof raw === 'string') {
     const upper = raw.trim().toUpperCase();
     if (upper === 'UNKNOWN') {
-      return { value: 'UNKNOWN', provenance: PROVENANCE.UNKNOWN, note: provEntry?.notes || null };
+      return { value: 'Unknown', provenance: PROVENANCE.UNKNOWN, note: provEntry?.notes || null };
     }
     if (upper === 'UNVERIFIED') {
-      return { value: 'UNVERIFIED', provenance: PROVENANCE.UNVERIFIED, note: provEntry?.notes || null };
+      return { value: 'Unverified', provenance: PROVENANCE.UNVERIFIED, note: provEntry?.notes || null };
+    }
+    if (upper === 'NOT_APPLICABLE') {
+      return { value: 'Not applicable', provenance: PROVENANCE.UNKNOWN, note: provEntry?.notes || null };
     }
     return { value: raw, provenance, note: provEntry?.notes || null };
   }
@@ -331,10 +334,10 @@ const TEST_PRIORITY_LABELS = {
 
 const TEST_LABELS = {
   VISUAL_INSPECTION: 'Visual inspection',
-  COGGING_TEST: 'Physical magnet-presence check',
-  SPECIFIC_POWER_SCREENING: 'Motor condition assessment',
-  XRF_MATERIAL_ANALYSIS: 'Professional material composition analysis',
-  XRD_PHASE_ANALYSIS: 'Professional material structure analysis',
+  COGGING_TEST: 'Physical magnet-presence check (cogging)',
+  SPECIFIC_POWER_SCREENING: 'Motor rating consistency check',
+  XRF_MATERIAL_ANALYSIS: 'Laboratory elemental screening (XRF)',
+  XRD_PHASE_ANALYSIS: 'Laboratory phase analysis (XRD)',
 };
 
 const TEST_COPY = {
@@ -343,20 +346,20 @@ const TEST_COPY = {
     purpose: 'Provides inspection notes only; it cannot identify magnet material.',
   },
   COGGING_TEST: {
-    reason: 'Record whether rotation feels uneven when the motor is safely turned by hand.',
-    purpose: 'May indicate magnet behaviour; it does not identify magnet material.',
+    reason: 'Record whether rotation feels uneven when safely turned by hand (supports presence screening only; cannot identify chemistry).',
+    purpose: 'May indicate permanent-magnet presence; it does not verify NdFeB, SmCo, or Ferrite chemistry.',
   },
   SPECIFIC_POWER_SCREENING: {
-    reason: 'Review the rated power and motor mass recorded for this motor.',
-    purpose: 'Supports a motor condition check; it does not identify magnet material.',
+    reason: 'Check numerical consistency of rated power and motor mass recorded for this motor.',
+    purpose: 'Screening consistency indicator only; it never establishes magnet presence or chemistry.',
   },
   XRF_MATERIAL_ANALYSIS: {
-    reason: 'A suitable sample must be checked by a professional laboratory.',
-    purpose: 'Can report material composition when a laboratory verifies it.',
+    reason: 'Conditional elemental screening on an accessible exposed magnet surface (subject to coating and geometry limits; cannot inspect sealed motors).',
+    purpose: 'Identifies elemental composition of a sampled or exposed magnet surface for laboratory review.',
   },
   XRD_PHASE_ANALYSIS: {
-    reason: 'A suitable sample must be checked by a professional laboratory.',
-    purpose: 'Can report material structure when a laboratory verifies it.',
+    reason: 'Conditional crystalline phase verification requiring a suitable extracted, representative sample (not sealed-motor testing).',
+    purpose: 'Verifies crystalline phase on a representative laboratory sample.',
   },
 };
 
@@ -393,10 +396,13 @@ const SAMPLE_BASIS_LABELS = {
 };
 
 const DATA_SOURCE_LABELS = {
-  demo_record: 'Sample motor record',
+  demo_record: 'Sample / Synthetic demo record',
   operational_record: 'Operational record',
   passport: 'Passport record',
   qr_passport: 'QR passport record',
+  ocr_extracted: 'Nameplate OCR draft (unverified)',
+  manually_entered: 'Operator-entered draft (unverified)',
+  manufacturer_declared: 'Manufacturer-declared (not laboratory verified)',
 };
 
 const COGGING_LABELS = {
@@ -431,22 +437,13 @@ function plainOperatorText(value, fallback) {
   text = text
     .replace(/Baghel et al\.\s*\(2025\)[^.]*\./gi, '')
     .replace(/\bDOI\s*:?\s*[\d.-]+/gi, '')
-    .replace(/\bXRF\b/gi, 'professional material analysis')
-    .replace(/\bXRD\b/gi, 'professional material analysis')
     .replace(/\bnon[- ]?REPM\b/gi, 'non-rare-earth magnet')
     .replace(/\bREPM\b/gi, 'permanent magnet motor')
-    .replace(/\bNdFeB\b|\bSmCo\b/gi, 'rare-earth material')
-    .replace(/\bspecific[- ]power\b|\bpower density\b|\bpower consistency\b/gi, 'motor condition check')
     .replace(/\b\d+(?:\.\d+)?\s*W\/(?:kg|g)\b/gi, '')
-    .replace(/\bPMSM\b|\bBLDC\b/gi, 'motor type')
     .replace(/\blaboratory composition verification\b/gi, 'professional laboratory material verification')
-    .replace(/\bsample accessibility\b|\bsample[- ]access\b/gi, 'Magnet availability for inspection')
+    .replace(/\bsample accessibility\b|\bsample[- ]access\b/gi, 'magnet sample availability')
     .replace(/\bfurther inspection\b/gi, 'more inspection needed')
     .replace(/\binsufficient information\b/gi, 'not enough verified information')
-    .replace(/\bnot confirmed\b/gi, 'no verified result yet')
-    .replace(/\brecommended\b/gi, 'suggested')
-    .replace(/\bconditional\b/gi, 'possible after verification')
-    .replace(/\bblocked\b/gi, 'not currently suitable with the available information')
     .replace(/\b(?:rule[_-]?id|endpoint|payload|snake_case|HTTP|API|JSON|multipart|threshold)\b/gi, 'record')
     .replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g, (token) => token.replace(/_/g, ' '));
   return text.replace(/\s{2,}/g, ' ').trim() || fallback;
@@ -749,6 +746,11 @@ export function normalizeRecommendationForDisplay(raw) {
   }
 
   const isDemo = Boolean(scenario.is_demo);
+  const isSyntheticShowcase = Boolean(
+    isDemo &&
+      (String(scenario.demo_scenario || '').startsWith('synthetic_showcase_') ||
+        String(scenario.label || '').includes('SYNTHETIC DEMO DATA')),
+  );
   const material = normalizeMaterialCategory(assessment);
   const evidence = normalizeEvidence(assessment, scenario);
   const tests = raw.recommended_tests.map((test) => {
@@ -761,8 +763,8 @@ export function normalizeRecommendationForDisplay(raw) {
       statusLabel: labelFromMap(TEST_STATUS_LABELS, status, 'See explanation'),
       tone: toneForStatus(status),
       timingLabel: labelFromMap(TEST_PRIORITY_LABELS, test.priority, 'As needed'),
-      reason: copy.reason || plainOperatorText(test.reason, 'This check depends on the recorded information.'),
-      purpose: copy.purpose || plainOperatorText(test.purpose, ''),
+      reason: plainOperatorText(test.reason, copy.reason || 'This check depends on the recorded information.'),
+      purpose: plainOperatorText(test.purpose, copy.purpose || ''),
     };
   });
 
@@ -775,9 +777,10 @@ export function normalizeRecommendationForDisplay(raw) {
       tone: toneForStatus(status, 'pathway'),
       confirmationLabel: labelFromMap(CONFIRMATION_LABELS, rawConfirmation, 'No verified result yet'),
       statusExplanation: PATHWAY_STATUS_EXPLANATIONS[status] || 'Availability depends on the recorded information.',
-      reason:
-        PATHWAY_COPY[pathway.pathway_id] ||
-        plainOperatorText(pathway.reason, 'Availability depends on the recorded information.'),
+      reason: plainOperatorText(
+        pathway.reason,
+        PATHWAY_COPY[pathway.pathway_id] || 'Availability depends on the recorded information.',
+      ),
     };
   });
 
@@ -796,8 +799,17 @@ export function normalizeRecommendationForDisplay(raw) {
     motorId: textValue(raw.motor_id, 'Unknown motor'),
     scenario: {
       isDemo,
-      label: isDemo ? 'Sample motor record' : 'Operational motor record',
-      warning: null,
+      isSyntheticShowcase,
+      label: isSyntheticShowcase
+        ? 'SYNTHETIC DEMO DATA — Not Laboratory Verified'
+        : isDemo
+          ? 'Sample motor record'
+          : 'Operational motor record',
+      warning: isSyntheticShowcase
+        ? 'SYNTHETIC DEMO DATA — Illustrative values only. Material composition is unverified and never laboratory verified.'
+        : isDemo
+          ? 'Sample motor record — unverified demo data only.'
+          : null,
       dataSourceLabel: DATA_SOURCE_LABELS[scenario.data_source] || 'Record source not specified',
     },
     material: {
@@ -832,19 +844,31 @@ export function normalizeRecommendationForDisplay(raw) {
         'No inspection evidence was supplied for a magnet sample.',
       ),
     },
-    assessment: {
-      motorTypeLabel: textValue(assessment.motor_type, 'Not supplied'),
-      manufacturer: textValue(assessment.manufacturer, 'Not supplied'),
-      model: textValue(assessment.model, 'Not supplied'),
-    },
+    assessment: (() => {
+      const spVal =
+        assessment.specific_power?.calculated_w_per_kg ??
+        assessment.specific_power?.stored_w_per_kg ??
+        assessment.power_density_w_per_kg;
+      return {
+        motorTypeLabel: textValue(assessment.motor_type, 'Not supplied'),
+        manufacturer: textValue(assessment.manufacturer, 'Not supplied'),
+        model: textValue(assessment.model, 'Not supplied'),
+        coggingLabel: labelFromMap(COGGING_LABELS, assessment.cogging_observation, 'Not tested'),
+        specificPowerLabel:
+          typeof spVal === 'number' && Number.isFinite(spVal) ? `${spVal} W/kg` : 'Not available',
+      };
+    })(),
     tests,
     pathways,
     nextAction: {
-      title: nextSteps[0]?.title || 'Record the next missing evidence',
-      explanation:
-        nextSteps.length > 1
-          ? 'Record these evidence items before choosing a recovery route.'
-          : nextSteps[0]?.detail || 'Record the evidence identified by this recommendation response.',
+      title: plainOperatorText(
+        raw?.recommended_next_action?.title,
+        nextSteps[0]?.title || 'Record the next missing evidence',
+      ),
+      explanation: plainOperatorText(
+        raw?.recommended_next_action?.explanation,
+        nextSteps[0]?.detail || 'Record the evidence identified by this recommendation response.',
+      ),
       steps: nextSteps,
     },
     requirements,

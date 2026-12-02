@@ -9,9 +9,11 @@ import { DEMO_FIXTURES } from '../mocks/demoData';
  *   - POST /analyze/recommendations (multipart/form-data, field name: "file", additive material guidance)
  *   - POST /ocr/extract      (multipart/form-data, field name: "file", response: { extracted_fields, raw_text, extraction_summary })
  *   - POST /screening/manual (application/json, { rated_power_kw, motor_mass_kg })
+ *   - POST /api/scan/qr      (application/json, { qr_payload }, passport lookup + screening/decision/recommendations)
+ *   - GET  /demo/scenarios   (three synthetic demonstration scenarios)
+ *   - POST /assess           (application/json, shared Stage 1/2/3/demo assessment)
  *
  * Provisional / unconfirmed endpoints (preserved for mock/manual workflows):
- *   - POST /api/scan/qr
  *   - POST /api/screening/calculate
  *   - POST /api/decision/analyze
  *
@@ -125,8 +127,8 @@ export async function analyzeQrRecommendations({ file }) {
 }
 
 /**
- * Manual / payload-only QR lookup [PROPOSED — NOT /analyze]
- * Preserved for mock/manual payload demonstration. Never pretends text payload is an image upload for /analyze.
+ * Manual / payload-only QR lookup via the confirmed POST /api/scan/qr.
+ * Never pretends text payload is an image upload for /analyze.
  */
 export async function scanQrCode({ qrPayload, qrImageFile = null }) {
   const normalizedPayload = typeof qrPayload === 'string' ? qrPayload.trim() : '';
@@ -230,6 +232,63 @@ export async function screenManualMotor({ ratedPowerKw, motorMassKg }) {
   ) {
     throw new ApiError(
       'Backend /screening/manual response was malformed or missing expected fields.',
+      { code: 'INVALID_RESPONSE_SHAPE', details: data },
+    );
+  }
+
+  return data;
+}
+
+/**
+ * GET /demo/scenarios [CONFIRMED CONTRACT]
+ * Loads the three explicit synthetic demonstration records (REE, Non-REE, Unknown/Mixed).
+ */
+export async function fetchDemoScenarios() {
+  const data = await apiRequest('/demo/scenarios', { method: 'GET' });
+  if (!data || !Array.isArray(data.scenarios)) {
+    throw new ApiError('Demo scenarios could not be loaded.', {
+      code: 'INVALID_RESPONSE_SHAPE',
+      details: data,
+    });
+  }
+  return data.scenarios;
+}
+
+/**
+ * POST /assess [CONFIRMED CONTRACT]
+ * Evaluates combined Stage 1/2/3/demo evidence through the shared backend
+ * screening, decision, and recommendation engines without mutating motors.json.
+ */
+export async function assessMotorEvidence({
+  stage = 'combined',
+  motorId = null,
+  scenarioId = null,
+  passport = null,
+  ocrFields = null,
+  operatorInputs = null,
+} = {}) {
+  const body = { stage };
+  if (motorId) body.motor_id = motorId;
+  if (scenarioId) body.scenario_id = scenarioId;
+  if (passport && typeof passport === 'object') body.passport = passport;
+  if (ocrFields && typeof ocrFields === 'object') body.ocr_fields = ocrFields;
+  if (operatorInputs && typeof operatorInputs === 'object') body.operator_inputs = operatorInputs;
+
+  const data = await apiRequest('/assess', {
+    method: 'POST',
+    body,
+  });
+
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !data.passport ||
+    !data.screening ||
+    !data.decision ||
+    !isRecommendationResponse(data.recommendations)
+  ) {
+    throw new ApiError(
+      'Shared assessment response was incomplete or missing expected recommendation fields.',
       { code: 'INVALID_RESPONSE_SHAPE', details: data },
     );
   }

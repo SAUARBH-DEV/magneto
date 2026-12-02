@@ -18,6 +18,7 @@ import {
 } from '../../utils/userMessages';
 import { sampleRecordStatus } from '../../utils/recordStatus';
 import { RecordStatusIndicator } from '../common/RecordStatusIndicator';
+import { DemoScenariosPanel } from '../common/DemoScenariosPanel';
 import { StateBanner } from '../common/StateBanner';
 import { recommendationStatusLine } from '../recommendations/RecommendationPanels';
 
@@ -38,6 +39,9 @@ export function DashboardPage({
   recommendationState,
   motorIdState,
   ocrState,
+  demoScenariosState,
+  onLoadDemoScenario,
+  onRetryDemoScenarios,
   onNavigate,
   onOpenWorkspaceStage,
   onResetSession,
@@ -226,6 +230,16 @@ export function DashboardPage({
             </button>
           </div>
         </section>
+      )}
+
+      {/* Synthetic Demonstration Scenarios */}
+      {!useMockData && (
+        <DemoScenariosPanel
+          scenariosState={demoScenariosState}
+          activeMotorId={activePassport?.synthetic_showcase ? activePassport.motor_id : null}
+          onLoadScenario={onLoadDemoScenario}
+          onRetry={onRetryDemoScenarios}
+        />
       )}
 
       {/* Last Successfully Processed Motor (persisted across refresh) */}

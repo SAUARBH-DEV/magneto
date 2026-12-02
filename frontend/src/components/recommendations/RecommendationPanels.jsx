@@ -77,8 +77,55 @@ export function MaterialGuidancePanel({
       </div>
 
       <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
-        Declared material: {recommendations.material.declaredMaterialLabel}. {recommendations.material.note}
+        Declared material: {recommendations.material.declaredMaterialLabel}.{' '}
+        {recommendations.material.compositionLabel &&
+          !['Not supplied', 'Unknown', 'Unverified', 'Not applicable'].includes(
+            recommendations.material.compositionLabel,
+          ) && (
+            <span className="text-slate-200">{recommendations.material.compositionLabel}. </span>
+          )}
+        {recommendations.material.note}
       </p>
+
+      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        <div className="rounded border border-slate-800 bg-slate-900/80 px-2 py-1.5 text-[10px]">
+          <span className="text-slate-400">Cogging check: </span>
+          <span className="font-semibold text-slate-200">
+            {recommendations.assessment?.coggingLabel || 'Not tested'}
+          </span>
+        </div>
+        <div className="rounded border border-slate-800 bg-slate-900/80 px-2 py-1.5 text-[10px]">
+          <span className="text-slate-400">Specific power: </span>
+          <span className="font-semibold text-slate-200">
+            {recommendations.assessment?.specificPowerLabel || 'Not available'}
+          </span>
+        </div>
+      </div>
+
+      {recommendations.scenario?.isSyntheticShowcase && (
+        <div className="mt-2 rounded border border-orange-500/40 bg-orange-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-orange-200">
+          SYNTHETIC DEMO DATA — Illustrative scenario only; never laboratory verified.
+        </div>
+      )}
+
+      {Array.isArray(recommendations.tests) && recommendations.tests.length > 0 && (
+        <div className="mt-2.5 border-t border-slate-800 pt-2">
+          <div className="text-[10px] font-semibold tracking-wider text-orange-300 uppercase">
+            Recommended tests
+          </div>
+          <div className="mt-1.5 space-y-1.5">
+            {recommendations.tests.map((test) => (
+              <div key={test.id || test.name} className="rounded border border-slate-800 bg-slate-950 p-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-semibold text-white">{test.name}</span>
+                  <StatusPill label={test.statusLabel} tone={test.tone} />
+                </div>
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-300">{test.reason}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {showNextAction && firstStep(recommendations) && (
         <div className="mt-2 rounded border border-orange-500/30 bg-orange-500/10 px-2.5 py-2">
@@ -129,26 +176,37 @@ export function PathwayGuidancePanel({
         {recommendations.pathways.map((pathway) => (
           <div
             key={pathway.name}
-            className={`flex flex-wrap items-center justify-between gap-1.5 rounded border px-2 py-1.5 text-[11px] ${
+            className={`rounded border px-2 py-1.5 text-[11px] ${
               isRecommendedPathway(pathway)
                 ? 'border-orange-500/45 bg-orange-500/10'
                 : 'border-slate-800 bg-slate-950'
             }`}
           >
-            <span className="font-semibold text-slate-100">{pathway.name}</span>
-            <span className="flex flex-wrap items-center gap-1.5">
-              <StatusPill label={pathway.statusLabel} tone={pathway.tone} />
-              <StatusPill label={pathway.confirmationLabel} tone="muted" />
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="font-semibold text-slate-100">{pathway.name}</span>
+              <span className="flex flex-wrap items-center gap-1.5">
+                <StatusPill label={pathway.statusLabel} tone={pathway.tone} />
+                <StatusPill label={pathway.confirmationLabel} tone="muted" />
+              </span>
+            </div>
+            {pathway.reason && (
+              <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{pathway.reason}</p>
+            )}
           </div>
         ))}
       </div>
 
-      {firstStep(recommendations) && (
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
-          Next action: {firstStep(recommendations).title}. {firstStep(recommendations).detail}
-        </p>
-      )}
+      <div className="mt-2.5 rounded border border-orange-500/30 bg-orange-500/10 px-2.5 py-2 text-[11px]">
+        <div className="text-[9px] font-semibold tracking-wider text-orange-300 uppercase">
+          Recommended next action &amp; reason
+        </div>
+        <div className="mt-0.5 font-semibold text-white">{recommendations.nextAction.title}</div>
+        {recommendations.nextAction.explanation && (
+          <p className="mt-0.5 text-[10px] leading-relaxed text-orange-100/90">
+            {recommendations.nextAction.explanation}
+          </p>
+        )}
+      </div>
     </CompactShell>
   ) : null;
 
@@ -187,6 +245,13 @@ export function RecommendationDetailsPanel({
         </div>
         <ProvenanceBadge status={recommendations.evidence.provenance} />
       </div>
+
+      {recommendations.scenario?.isSyntheticShowcase && (
+        <div className="mt-3 rounded-lg border border-orange-500/45 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-200">
+          {recommendations.scenario.warning ||
+            'SYNTHETIC DEMO DATA — Illustrative values only. Material composition is unverified and never laboratory verified.'}
+        </div>
+      )}
 
       <div className="mt-3 rounded-xl border border-orange-500/35 bg-orange-500/10 p-4">
         <div className="text-[10px] font-semibold tracking-wider text-orange-300 uppercase">

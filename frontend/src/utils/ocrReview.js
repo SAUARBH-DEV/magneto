@@ -247,6 +247,34 @@ export function createInitialReviewDraft(normalizedOcr) {
 }
 
 /**
+ * Builds an immutable empty/UNKNOWN nine-field baseline so an operator can
+ * enter nameplate fields manually when OCR cannot extract fields or no photo
+ * is available. Never invents values or marks fields verified.
+ */
+export function createManualEntryBaseline() {
+  const fields = {};
+  for (const def of ALL_OCR_FIELDS) {
+    fields[def.key] = {
+      value: 'UNKNOWN',
+      confidence: null,
+      ocr_extraction_status: 'UNKNOWN',
+      verification_status: 'unknown',
+      origin: 'unknown',
+      notes: 'Manual nameplate entry started because OCR fields were unavailable.',
+      evidence_ref: null,
+    };
+  }
+  return normalizeOcrExtractResponse({
+    isMock: false,
+    status: 'MANUAL_ENTRY',
+    data_source: 'manually_entered',
+    raw_text: null,
+    confidence: null,
+    fields,
+  });
+}
+
+/**
  * Explicit operator confirmation is a separate action from completing review.
  * It never upgrades an OCR transcription to independently verified data.
  */

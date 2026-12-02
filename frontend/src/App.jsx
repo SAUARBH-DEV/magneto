@@ -10,16 +10,18 @@ import { checkApiAvailability, getApiConfig } from './services/apiClient';
 import {
   analyzeQrImage,
   analyzeQrRecommendations,
+  assessMotorEvidence,
   extractNameplateOcr,
+  fetchDemoScenarios,
   identifyImage,
   scanQrCode,
-  screenManualMotor,
 } from './services/magnetApi';
 import {
   ALL_OCR_FIELDS,
   applyFieldReviewAction,
   confirmReviewedDraft,
   createInitialReviewDraft,
+  createManualEntryBaseline,
   invalidateOperatorConfirmation,
   normalizeOcrExtractResponse,
 } from './utils/ocrReview';
@@ -41,6 +43,30 @@ const IDLE_STATE = { status: 'idle', mode: null, data: null, error: '' };
 
 function isUnavailableError(err) {
   return Boolean(err && (err.code === 'NETWORK_UNAVAILABLE' || err.code === 'TIMEOUT'));
+}
+
+function buildAssessOcrFields(reviewDraft) {
+  if (!reviewDraft?.fields) return null;
+  const payload = {};
+  for (const def of ALL_OCR_FIELDS) {
+    const entry = reviewDraft.fields[def.key];
+    if (!entry) continue;
+    const rawVal = entry.reviewed_value;
+    const str = rawVal === null || rawVal === undefined ? '' : String(rawVal).trim();
+    if (!str || str.toUpperCase() === 'UNKNOWN') {
+      payload[def.key] = { value: 'UNKNOWN', origin: 'unknown', confidence: null };
+    } else {
+      payload[def.key] = {
+        value: rawVal,
+        origin:
+          entry.manually_corrected || entry.origin === 'manually_entered'
+            ? 'manually_entered'
+            : 'ocr_extracted',
+        confidence: typeof entry.confidence === 'number' ? entry.confidence : null,
+      };
+    }
+  }
+  return payload;
 }
 
 export default function App() {
@@ -123,6 +149,81 @@ export default function App() {
   // Operator-supplied Stage 3 observation; never inferred from photos or passport fields.
   const [coggingObservation, setCoggingObservation] = useState('not_supplied');
 
+  // Explicit synthetic demonstration scenarios loaded from GET /demo/scenarios.
+  const [demoScenariosState, setDemoScenariosState] = useState({
+    status: 'idle',
+    scenarios: [],
+    error: '',
+  });
+
+  const loadDemoScenarios = async () => {
+    if (getApiConfig().useMockData) {
+      setDemoScenariosState({ status: 'idle', scenarios: [], error: '' });
+      return;
+    }
+    setDemoScenariosState((prev) => ({ ...prev, status: 'loading', error: '' }));
+    try {
+      const scenarios = await fetchDemoScenarios();
+      syncApiAvailability('ok');
+      setDemoScenariosState({ status: 'success', scenarios, error: '' });
+    } catch (err) {
+      syncApiAvailability('error', err);
+      setDemoScenariosState({
+        status: isUnavailableError(err) ? 'unavailable' : 'error',
+        scenarios: [],
+        error: err instanceof Error ? err.message : 'Synthetic demo scenarios could not be loaded.',
+      });
+    }
+  };
+
+  useEffect(() => {
+    loadDemoScenarios();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const applySharedAssessment = (response) => {
+    const nextScreening = response?.screening || null;
+    const nextDecision = response?.decision || null;
+    const normalizedRecs = normalizeRecommendationForDisplay(response?.recommendations);
+    setActiveScreening(nextScreening);
+    setActiveDecision(nextDecision);
+    if (normalizedRecs) {
+      setActiveRecommendations(normalizedRecs);
+      setRecommendationState({
+        status: 'success',
+        mode: 'recommendations',
+        data: normalizedRecs,
+        error: '',
+      });
+    } else {
+      setActiveRecommendations(null);
+      setRecommendationState({
+        status: 'error',
+        mode: 'recommendations',
+        data: null,
+        error: 'Material guidance was incomplete and was not shown.',
+      });
+    }
+    return normalizedRecs;
+  };
+
+  const resetMotorEvidenceForNewSubject = () => {
+    setMotorFile(null);
+    setMotorFileError('');
+    setNameplateFile(null);
+    setNameplateFileError('');
+    setMotorIdState(IDLE_STATE);
+    setOcrState(IDLE_STATE);
+    setNormalizedOcrReview(null);
+    setOcrReviewDraft(null);
+    setPassportDraft(null);
+    setPowerEdited(false);
+    setMassEdited(false);
+    setPowerMassValidationError('');
+    setPowerMassAssessState({ status: 'idle', message: '', ratioWPerKg: null });
+    setCoggingObservation('not_supplied');
+  };
+
   useEffect(() => {
     if (!powerEdited) {
       setPowerInput(extractNumericInput(activePassport?.rated_power_kw));
@@ -148,33 +249,10 @@ export default function App() {
     setPowerMassAssessState({ status: 'idle', message: '', ratioWPerKg: null });
   };
 
-  const handleResetPowerToMass = () => {
-    setPowerEdited(false);
-    setMassEdited(false);
-    setPowerInput(extractNumericInput(activePassport?.rated_power_kw));
-    setMassInput(extractNumericInput(activePassport?.motor_mass_kg));
-    setPowerMassValidationError('');
-    setPowerMassAssessState({ status: 'idle', message: '', ratioWPerKg: null });
-  };
+  const runSharedPhysicalAssessment = async ({ powerVal, massVal, coggingVal }) => {
+    const previewRatio =
+      powerVal !== null && massVal !== null ? computePowerToMassRatio(powerVal, massVal) : null;
 
-  const handleAssessManualPowerToMass = async () => {
-    if (powerMassAssessState.status === 'loading') return;
-
-    const check = validatePowerMassInputs(powerInput, massInput);
-    if (!check.valid) {
-      setPowerMassValidationError(check.error);
-      setPowerMassAssessState({
-        status: 'idle',
-        data: null,
-        error: '',
-        errorCode: null,
-        httpStatus: null,
-        ratioWPerKg: null,
-      });
-      return;
-    }
-
-    const previewRatio = computePowerToMassRatio(check.power, check.mass);
     setPowerMassValidationError('');
     setPowerMassAssessState({
       status: 'loading',
@@ -185,14 +263,28 @@ export default function App() {
       ratioWPerKg: previewRatio,
     });
 
+    const operatorInputs = { cogging_observation: coggingVal || 'not_supplied' };
+    if (powerVal !== null && massVal !== null) {
+      operatorInputs.rated_power_kw = powerVal;
+      operatorInputs.motor_mass_kg = massVal;
+    }
+
+    const ocrFieldsPayload = ocrReviewDraft?.operator_confirmed
+      ? buildAssessOcrFields(ocrReviewDraft)
+      : null;
+
     try {
-      const response = await screenManualMotor({
-        ratedPowerKw: check.power,
-        motorMassKg: check.mass,
+      const response = await assessMotorEvidence({
+        stage: 'physical_screening',
+        motorId: activePassport?.motor_id || null,
+        scenarioId: activePassport?.synthetic_showcase ? activePassport.motor_id : null,
+        passport: activePassport || null,
+        ocrFields: ocrFieldsPayload,
+        operatorInputs,
       });
       syncApiAvailability('ok');
+      applySharedAssessment(response);
 
-      // Preserve activePassport, activeScreening, and activeDecision untouched.
       setPowerMassAssessState({
         status: 'success',
         data: response,
@@ -207,12 +299,123 @@ export default function App() {
       setPowerMassAssessState({
         status: unavailable ? 'unavailable' : 'error',
         data: null,
-        error: err instanceof Error ? err.message : 'Manual screening request failed.',
+        error: err instanceof Error ? err.message : 'Physical screening assessment failed.',
         errorCode: err?.code || 'API_ERROR',
         httpStatus: err?.status || null,
         ratioWPerKg: previewRatio,
       });
     }
+  };
+
+  const handleResetPowerToMass = () => {
+    setPowerEdited(false);
+    setMassEdited(false);
+    setPowerInput(extractNumericInput(activePassport?.rated_power_kw));
+    setMassInput(extractNumericInput(activePassport?.motor_mass_kg));
+    setPowerMassValidationError('');
+    setPowerMassAssessState({ status: 'idle', message: '', ratioWPerKg: null });
+    setCoggingObservation('not_supplied');
+  };
+
+  const handleAssessManualPowerToMass = async () => {
+    if (powerMassAssessState.status === 'loading') return;
+
+    const hasPowerOrMassText =
+      String(powerInput ?? '').trim() !== '' || String(massInput ?? '').trim() !== '';
+
+    if (!hasPowerOrMassText && coggingObservation === 'not_supplied') {
+      setPowerMassValidationError('Enter rated power and motor mass, or select a cogging observation.');
+      return;
+    }
+
+    let powerVal = null;
+    let massVal = null;
+    if (hasPowerOrMassText) {
+      const check = validatePowerMassInputs(powerInput, massInput);
+      if (!check.valid) {
+        setPowerMassValidationError(check.error);
+        setPowerMassAssessState({
+          status: 'idle',
+          data: null,
+          error: '',
+          errorCode: null,
+          httpStatus: null,
+          ratioWPerKg: null,
+        });
+        return;
+      }
+      powerVal = check.power;
+      massVal = check.mass;
+    }
+
+    await runSharedPhysicalAssessment({
+      powerVal,
+      massVal,
+      coggingVal: coggingObservation,
+    });
+  };
+
+  const handleCoggingChange = (nextCogging) => {
+    setCoggingObservation(nextCogging);
+    const hasPowerOrMassText =
+      String(powerInput ?? '').trim() !== '' || String(massInput ?? '').trim() !== '';
+    const check = hasPowerOrMassText ? validatePowerMassInputs(powerInput, massInput) : { valid: false };
+    const shouldReassess =
+      check.valid ||
+      powerMassAssessState.status === 'success' ||
+      Boolean(activePassport) ||
+      Boolean(ocrReviewDraft?.operator_confirmed) ||
+      nextCogging !== 'not_supplied';
+
+    if (shouldReassess && !getApiConfig().useMockData) {
+      runSharedPhysicalAssessment({
+        powerVal: check.valid ? check.power : null,
+        massVal: check.valid ? check.mass : null,
+        coggingVal: nextCogging,
+      });
+    }
+  };
+
+  const handleStartManualOcrEntry = () => {
+    const baseline = createManualEntryBaseline();
+    setNormalizedOcrReview(baseline);
+    setOcrReviewDraft(createInitialReviewDraft(baseline));
+    setPassportDraft(null);
+    setOcrState({
+      status: 'manual',
+      mode: 'manual_entry',
+      data: {
+        isMock: false,
+        status: 'MANUAL_ENTRY',
+        rawText: null,
+        confidence: null,
+        provenance: PROVENANCE.UNVERIFIED,
+        extractedFields: {},
+      },
+      error: '',
+    });
+  };
+
+  const handleMarkRemainingOcrUnknown = () => {
+    if (!normalizedOcrReview || !ocrReviewDraft) return;
+    setOcrReviewDraft((prev) => {
+      if (!prev) return prev;
+      const nextFields = { ...prev.fields };
+      for (const def of ALL_OCR_FIELDS) {
+        if (nextFields[def.key]?.review_action === 'pending') {
+          const ocrField = normalizedOcrReview.fields[def.key];
+          nextFields[def.key] = applyFieldReviewAction(ocrField, 'keep_unknown');
+        }
+      }
+      return invalidateOperatorConfirmation({
+        ...prev,
+        review_completed: false,
+        review_status_label: 'Ready to complete unverified review',
+        completed_at: null,
+        fields: nextFields,
+      });
+    });
+    setPassportDraft(null);
   };
 
   const handleOcrReviewFieldAction = (fieldKey, action, correctedValue = null) => {
@@ -266,10 +469,72 @@ export default function App() {
     setPassportDraft(null);
   };
 
-  /** Creates an in-memory draft only; the stored passport and QR payload stay unchanged. */
-  const handleApplyReviewToPassportDraft = () => {
+  /**
+   * Creates an in-memory draft and evaluates it through the shared backend /assess
+   * service so Stage 2 produces screening, decision, and recommendations while
+   * preserving OCR/manual-entry provenance and unverified status.
+   */
+  const handleApplyReviewToPassportDraft = async () => {
     if (!ocrReviewDraft?.operator_confirmed) return;
-    setPassportDraft(buildPassportDraft({ passport: activePassport, reviewDraft: ocrReviewDraft }));
+    const localDraft = buildPassportDraft({ passport: activePassport, reviewDraft: ocrReviewDraft });
+    setPassportDraft(localDraft);
+
+    if (getApiConfig().useMockData) return;
+
+    const ocrFieldsPayload = buildAssessOcrFields(ocrReviewDraft);
+    const hasPowerMassText =
+      String(powerInput ?? '').trim() !== '' || String(massInput ?? '').trim() !== '';
+    const powerMassCheck = hasPowerMassText
+      ? validatePowerMassInputs(powerInput, massInput)
+      : { valid: false };
+    const operatorInputs = {};
+    if (coggingObservation && coggingObservation !== 'not_supplied') {
+      operatorInputs.cogging_observation = coggingObservation;
+    }
+    if (powerMassCheck.valid && (powerEdited || massEdited)) {
+      operatorInputs.rated_power_kw = powerMassCheck.power;
+      operatorInputs.motor_mass_kg = powerMassCheck.mass;
+    }
+
+    const requestToken = ++recommendationRequestRef.current;
+    setRecommendationState({ status: 'loading', mode: 'recommendations', data: null, error: '' });
+
+    try {
+      const response = await assessMotorEvidence({
+        stage: 'ocr_review',
+        motorId: activePassport?.motor_id || null,
+        scenarioId: activePassport?.synthetic_showcase ? activePassport.motor_id : null,
+        passport: activePassport || null,
+        ocrFields: ocrFieldsPayload,
+        operatorInputs: Object.keys(operatorInputs).length > 0 ? operatorInputs : null,
+      });
+      if (requestToken !== recommendationRequestRef.current) return;
+      syncApiAvailability('ok');
+      applySharedAssessment(response);
+
+      const mergedDraft = response.passport
+        ? { ...response.passport, operator_review: localDraft.operator_review }
+        : localDraft;
+      setPassportDraft(mergedDraft);
+
+      if (!powerEdited && response.passport) {
+        setPowerInput(extractNumericInput(response.passport.rated_power_kw));
+      }
+      if (!massEdited && response.passport) {
+        setMassInput(extractNumericInput(response.passport.motor_mass_kg));
+      }
+    } catch (err) {
+      if (requestToken !== recommendationRequestRef.current) return;
+      syncApiAvailability('error', err);
+      const unavailable = isUnavailableError(err);
+      setActiveRecommendations(null);
+      setRecommendationState({
+        status: unavailable ? 'unavailable' : 'error',
+        mode: 'recommendations',
+        data: null,
+        error: err instanceof Error ? err.message : 'Passport draft assessment could not be completed.',
+      });
+    }
   };
 
   const validScreen = NAV_SCREENS.some((s) => s.id === activeScreen) ? activeScreen : 'dashboard';
@@ -329,6 +594,9 @@ export default function App() {
       await checkApiAvailability();
       setApiStatus('available');
       setApiCheckMessage('Backend health check succeeded.');
+      if (demoScenariosState.status !== 'success') {
+        loadDemoScenarios();
+      }
     } catch (err) {
       if (err && err.code === 'HEALTH_ENDPOINT_UNCONFIGURED') {
         setApiStatus('unchecked');
@@ -689,6 +957,7 @@ export default function App() {
     setActiveScreening(null);
     setActiveDecision(null);
     setActiveRecommendations(null);
+    resetMotorEvidenceForNewSubject();
     setRecommendationState({ status: 'loading', mode: 'recommendations', data: null, error: '' });
     setQrState({ status: 'loading', mode: 'analyze', data: null, error: '' });
 
@@ -771,7 +1040,7 @@ export default function App() {
   };
 
   /**
-   * Separate manual payload-only lookup (mock/proposed /api/scan/qr),
+   * Separate manual payload-only lookup (confirmed /api/scan/qr),
    * never pretending text alone is a /analyze image upload.
    */
   const handleScanQrPayload = async () => {
@@ -790,6 +1059,7 @@ export default function App() {
     setActivePassport(null);
     setActiveScreening(null);
     setActiveDecision(null);
+    resetMotorEvidenceForNewSubject();
     setQrState({ status: 'loading', mode: 'payload', data: null, error: '' });
 
     try {
@@ -803,11 +1073,57 @@ export default function App() {
       });
 
       const foundPassport = result.status === 'FOUND' && result.passport ? result.passport : null;
-      setActivePassport(foundPassport);
+      const foundScreening = foundPassport ? result.screening || null : null;
+      const foundDecision = foundPassport ? result.decision || null : null;
 
+      setActivePassport(foundPassport);
+      setActiveScreening(foundScreening);
+      setActiveDecision(foundDecision);
+
+      if (foundPassport && result.recommendations) {
+        const normalizedRecs = normalizeRecommendationForDisplay(result.recommendations);
+        if (normalizedRecs) {
+          setActiveRecommendations(normalizedRecs);
+          setRecommendationState({
+            status: 'success',
+            mode: 'recommendations',
+            data: normalizedRecs,
+            error: '',
+          });
+        } else {
+          setActiveRecommendations(null);
+          setRecommendationState({
+            status: 'error',
+            mode: 'recommendations',
+            data: null,
+            error: 'Material guidance was incomplete and was not shown.',
+          });
+        }
+      } else if (foundPassport && useMockData) {
+        setActiveRecommendations(null);
+        setRecommendationState({
+          status: 'unavailable',
+          mode: 'recommendations',
+          data: null,
+          error: 'Material guidance is unavailable while sample demo data is active.',
+        });
+      } else {
+        clearRecommendations();
+      }
+
+      const compVer = String(foundPassport?.composition_verification_status || '').toLowerCase();
+      const isMockRecord = Boolean(
+        result.isMock ||
+          useMockData ||
+          foundPassport?.data_source === 'demo_record' ||
+          foundPassport?.passport_status === 'Demo Record',
+      );
       const verificationStatus =
-        foundPassport?.traceability?.verificationStatus || PROVENANCE.UNKNOWN;
-      const isMockRecord = Boolean(result.isMock || useMockData);
+        !isMockRecord && compVer === 'verified'
+          ? PROVENANCE.INDEPENDENTLY_VERIFIED
+          : foundPassport
+            ? PROVENANCE.UNVERIFIED
+            : PROVENANCE.UNKNOWN;
       const isVerifiedNonMock = !isMockRecord && verificationStatus === PROVENANCE.INDEPENDENTLY_VERIFIED;
 
       upsertSessionRecord({
@@ -822,9 +1138,12 @@ export default function App() {
         countedIdentified: false,
         countedPassportAvailable: Boolean(foundPassport),
         countedPending: !isVerifiedNonMock,
+        pathway: foundDecision?.recommended_pathway || null,
       });
     } catch (err) {
       syncApiAvailability('error', err);
+      setActiveRecommendations(null);
+      setRecommendationState(IDLE_STATE);
       setQrState({
         status: isUnavailableError(err) ? 'unavailable' : 'error',
         mode: 'payload',
@@ -832,6 +1151,55 @@ export default function App() {
         error: err instanceof Error ? err.message : 'QR code text lookup could not be completed.',
       });
     }
+  };
+
+  /** Loads one of the three backend synthetic showcase scenarios without mutating motors.json. */
+  const handleLoadDemoScenario = (scenario) => {
+    if (!scenario || !scenario.passport) return;
+    recommendationRequestRef.current += 1;
+    qrAnalysisInFlightRef.current = null;
+    resetMotorEvidenceForNewSubject();
+    setQrResetToken((n) => n + 1);
+    setQrFile(null);
+    setQrFileError('');
+    setLocalDecodedQrText('');
+    setQrPayloadInput('');
+    setQrValidationError('');
+    setQrState(IDLE_STATE);
+
+    setActivePassport(scenario.passport);
+    setActiveScreening(scenario.screening || null);
+    setActiveDecision(scenario.decision || null);
+
+    const normalizedRecs = normalizeRecommendationForDisplay(scenario.recommendations);
+    if (normalizedRecs) {
+      setActiveRecommendations(normalizedRecs);
+      setRecommendationState({
+        status: 'success',
+        mode: 'recommendations',
+        data: normalizedRecs,
+        error: '',
+      });
+    } else {
+      setActiveRecommendations(null);
+      setRecommendationState(IDLE_STATE);
+    }
+
+    const sessionKey = `demo-${scenario.scenario_id}-${Date.now()}`;
+    upsertSessionRecord({
+      id: sessionKey,
+      sessionKey,
+      timestamp: new Date().toLocaleTimeString(),
+      action: 'Synthetic Demo Scenario',
+      subject: `${scenario.scenario_id} (SYNTHETIC DEMO DATA)`,
+      provenance: PROVENANCE.UNVERIFIED,
+      isDemo: true,
+      countedScanned: false,
+      countedIdentified: false,
+      countedPassportAvailable: true,
+      countedPending: true,
+      pathway: scenario.decision?.recommended_pathway || null,
+    });
   };
 
   const handleLiveQrDetected = ({ payload, file }) => {
@@ -904,9 +1272,16 @@ export default function App() {
     setActiveScreen('identify');
   };
 
+  const effectivePassport = activePassport || passportDraft;
+
   const workspaceProps = {
     activeWorkflow: workspaceWorkflow,
     onChangeWorkflow: setWorkspaceWorkflow,
+    demoScenariosState,
+    onLoadDemoScenario: (scenario) => {
+      handleLoadDemoScenario(scenario);
+    },
+    onRetryDemoScenarios: loadDemoScenarios,
     motorFile,
     motorFileError,
     nameplateFile,
@@ -921,7 +1296,7 @@ export default function App() {
     qrState,
     qrResetToken,
     identifyResetToken,
-    activePassport,
+    activePassport: effectivePassport,
     activeScreening,
     activeDecision,
     activeRecommendations,
@@ -936,7 +1311,7 @@ export default function App() {
     assessState: powerMassAssessState,
     validationError: powerMassValidationError,
     coggingObservation,
-    onCoggingChange: setCoggingObservation,
+    onCoggingChange: handleCoggingChange,
     onSelectMotorFile: handleSelectMotorFile,
     onMotorFileError: (err) => {
       setMotorFile(null);
@@ -968,6 +1343,8 @@ export default function App() {
     onRetryMotorId: () => runMotorIdentification({ runImage: true, runOcr: false }),
     onRetryOcr: () => runMotorIdentification({ runImage: false, runOcr: true }),
     onResetIdentification: handleResetIdentification,
+    onStartManualOcrEntry: handleStartManualOcrEntry,
+    onMarkRemainingOcrUnknown: handleMarkRemainingOcrUnknown,
     onOcrReviewFieldAction: handleOcrReviewFieldAction,
     onCompleteOcrReview: handleCompleteOcrReview,
     onConfirmOperatorReview: handleConfirmOcrReview,
@@ -995,13 +1372,20 @@ export default function App() {
           summary={summary}
           recentActivity={sessionRecords}
           lastSuccessfulMotor={lastSuccessfulMotor}
-          activePassport={activePassport}
+          activePassport={effectivePassport}
           activeScreening={activeScreening}
           activeDecision={activeDecision}
           activeRecommendations={activeRecommendations}
           recommendationState={recommendationState}
           motorIdState={motorIdState}
           ocrState={ocrState}
+          demoScenariosState={demoScenariosState}
+          onLoadDemoScenario={(scenario) => {
+            handleLoadDemoScenario(scenario);
+            setWorkspaceWorkflow('qr');
+            setActiveScreen('identify');
+          }}
+          onRetryDemoScenarios={loadDemoScenarios}
           onNavigate={setActiveScreen}
           onOpenWorkspaceStage={openWorkspaceStage}
           onResetSession={handleResetDemoSession}
@@ -1024,7 +1408,7 @@ export default function App() {
       {validScreen === 'screening' && (
         <ScreeningPage
           screening={activeScreening}
-          passport={activePassport}
+          passport={effectivePassport}
           decision={activeDecision}
           recommendations={activeRecommendations}
           recommendationState={recommendationState}
@@ -1035,7 +1419,8 @@ export default function App() {
 
       {validScreen === 'decision' && (
         <FinalResultsPage
-          passport={activePassport}
+          passport={effectivePassport}
+          qrRetrieved={Boolean(activePassport)}
           screening={finalScreening}
           decision={finalDecision}
           recommendations={activeRecommendations}
@@ -1045,8 +1430,6 @@ export default function App() {
           normalizedOcr={normalizedOcrReview}
           ocrReviewDraft={ocrReviewDraft}
           coggingObservation={coggingObservation}
-          powerInput={powerInput}
-          massInput={massInput}
           assessState={powerMassAssessState}
           onNavigate={setActiveScreen}
         />

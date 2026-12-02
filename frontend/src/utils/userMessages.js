@@ -64,6 +64,8 @@ const EVIDENCE_LABELS = {
   composition_verification: 'Material verification status',
   independent_registry_record: 'Verified motor record',
   motor_identification: 'Motor identification',
+  magnet_presence_inspection: 'Magnet presence inspection',
+  magnet_type_resolution: 'Magnet type confirmation',
   nameplate_photo: 'Nameplate photograph',
   power_and_mass: 'Rated power and motor mass',
   specific_power_data: 'Rated power and motor mass',
@@ -89,7 +91,9 @@ export function friendlyStatusLabel(raw, fallback = 'Not assessed') {
   if (raw === null || raw === undefined || String(raw).trim() === '') return fallback;
   const value = String(raw).trim();
   const upper = value.toUpperCase();
-  if (['UNKNOWN', 'UNVERIFIED', 'NOT_APPLICABLE'].includes(upper)) return upper;
+  if (upper === 'UNKNOWN') return 'Unknown';
+  if (upper === 'UNVERIFIED') return 'Unverified';
+  if (upper === 'NOT_APPLICABLE') return 'Not applicable';
   const key = value.toLowerCase();
   if (STATUS_LABELS[key]) return STATUS_LABELS[key];
   return value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());

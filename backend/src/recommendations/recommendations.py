@@ -496,6 +496,7 @@ def _state(
         or _finding(findings, "DEMO_LABEL") is not None
         or _has_text(decision_result.get("demo_data_warning"))
     )
+    is_synthetic_showcase = is_demo and passport.get("synthetic_showcase") is True
 
     presence_finding = _finding(findings, "MAGNET_PRESENCE")
     presence = (
@@ -553,6 +554,7 @@ def _state(
 
     return {
         "is_demo": is_demo,
+        "is_synthetic_showcase": is_synthetic_showcase,
         "presence": presence,
         "presence_unknown": _is_unresolved_presence(presence),
         "presence_other_unresolved": _is_other_unresolved_presence(presence),
@@ -808,6 +810,27 @@ def _cogging_test(state: dict[str, Any]) -> dict[str, Any]:
                 "Recorded physical observation", "Screening observation only."
             ),
         )
+    if state["cogging"] == "observed":
+        return _test_entry(
+            "COGGING_TEST",
+            "not_needed",
+            "deferred",
+            "Cogging was observed during physical screening; this supports "
+            "possible permanent-magnet presence as screening evidence only and "
+            "never identifies magnet chemistry.",
+            "Screening observation already recorded.",
+            _none_evidence("Cogging observation is already recorded as screening evidence."),
+        )
+    if state["cogging"] == "not_observed":
+        return _test_entry(
+            "COGGING_TEST",
+            "not_needed",
+            "deferred",
+            "Cogging was recorded as not observed during screening; this does "
+            "not rule out permanent magnets and never identifies magnet chemistry.",
+            "Screening observation already recorded.",
+            _none_evidence("Cogging observation is already recorded as screening evidence."),
+        )
     return _test_entry(
         "COGGING_TEST",
         "not_needed",
@@ -894,7 +917,7 @@ def _xrf_test(state: dict[str, Any]) -> dict[str, Any]:
             _none_evidence("Existing laboratory report is the relevant evidence."),
         )
     access = state["sample_accessibility"]["status"]
-    if state["is_demo"]:
+    if state["is_demo"] and not state["is_synthetic_showcase"]:
         category = state["material_category"]
         category_reason = {
             CATEGORY_RARE_EARTH_CANDIDATE: (
@@ -1025,7 +1048,7 @@ def _xrd_test(state: dict[str, Any]) -> dict[str, Any]:
             _none_evidence("Existing laboratory report is the relevant evidence."),
         )
     access = state["sample_accessibility"]["status"]
-    if state["is_demo"]:
+    if state["is_demo"] and not state["is_synthetic_showcase"]:
         category = state["material_category"]
         category_reason = {
             CATEGORY_RARE_EARTH_CANDIDATE: (
@@ -1416,7 +1439,7 @@ def _build_pathways(
             "has no permanent magnets."
         )
         direct_gaps: list[str] = []
-    elif state["is_demo"]:
+    elif state["is_demo"] and not state["is_synthetic_showcase"]:
         direct_status = "blocked"
         direct_reason = (
             "The demo record says magnets are absent, but a demo value cannot "
@@ -1430,6 +1453,53 @@ def _build_pathways(
             "Resolve magnet presence on a real motor",
             "Confirm no permanent magnets on a real motor",
         ]
+    elif state["is_synthetic_showcase"]:
+        category = state["material_category"]
+        if presence is False:
+            direct_status = "blocked"
+            direct_reason = (
+                "SYNTHETIC DEMO DATA: Magnet absence is stated only as an "
+                "illustrative record; confirm absence on a real motor."
+            )
+            direct_gaps = ["Confirm no permanent magnets on a real motor"]
+        elif state["presence_unknown"] or category in {
+            CATEGORY_UNKNOWN,
+            CATEGORY_MIXED_OR_UNRESOLVED,
+        }:
+            direct_status = "blocked"
+            direct_reason = (
+                "SYNTHETIC DEMO DATA: Magnet presence, type, or composition is "
+                "uncertain or mixed; direct magnet recycling is blocked until "
+                "inspection and laboratory verification."
+            )
+            direct_gaps = [
+                "Resolve magnet presence",
+                "Resolve magnet type",
+                "Laboratory composition report",
+            ]
+        elif category == CATEGORY_NON_RARE_EARTH_MAGNET and presence is True:
+            direct_status = "conditional"
+            direct_reason = (
+                "SYNTHETIC DEMO DATA (Non-REE Ferrite candidate): direct magnet "
+                "recycling and non-rare-earth magnet handling may be assessed "
+                "once identity and disassembly are confirmed. Rare-earth "
+                "recovery does not apply."
+            )
+            direct_gaps = [
+                "Verify non-rare-earth identity",
+                "Use a real non-demo passport",
+            ]
+        else:
+            direct_status = "conditional"
+            direct_reason = (
+                "SYNTHETIC DEMO DATA (NdFeB candidate): direct magnet recycling "
+                "remains a conditional option if disassembly preserves magnets, "
+                "pending laboratory composition verification."
+            )
+            direct_gaps = [
+                "Laboratory composition report",
+                "Use a real non-demo passport",
+            ]
     elif state["presence_unknown"]:
         direct_status = "blocked"
         direct_reason = (
@@ -1516,7 +1586,7 @@ def _build_pathways(
             "rare-earth recovery does not apply."
         )
         rare_gaps: list[str] = []
-    elif state["is_demo"]:
+    elif state["is_demo"] and not state["is_synthetic_showcase"]:
         rare_status = "blocked"
         rare_reason = (
             "The demo material value is illustrative and cannot exclude or "
@@ -1572,13 +1642,26 @@ def _build_pathways(
         )
         rare_gaps = [] if state["process_complete"] else ["Process-feasibility evidence"]
     elif presence is True and state["material_class"] == "rare_earth":
-        rare_status = "blocked"
-        rare_reason = (
-            "The NdFeB/SmCo candidate suggests a possible rare-earth route, "
-            "but laboratory composition verification and the process gate "
-            "have not been satisfied."
-        )
-        rare_gaps = ["Laboratory composition report"]
+        if state["is_synthetic_showcase"]:
+            rare_status = "conditional"
+            rare_reason = (
+                "SYNTHETIC DEMO DATA: Declared NdFeB candidate is highlighted "
+                "for potential rare-earth recovery assessment only (conditional). "
+                "Material composition remains unverified and requires real-motor "
+                "laboratory verification."
+            )
+            rare_gaps = [
+                "Laboratory composition report",
+                "Use a real non-demo passport",
+            ]
+        else:
+            rare_status = "blocked"
+            rare_reason = (
+                "The NdFeB/SmCo candidate suggests a possible rare-earth route, "
+                "but laboratory composition verification and the process gate "
+                "have not been satisfied."
+            )
+            rare_gaps = ["Laboratory composition report"]
     else:
         rare_status = "not_selected"
         rare_reason = "No rare-earth route is supported by the current material profile."
@@ -1681,12 +1764,27 @@ def _build_pathways(
         conventional_gaps = ["Confirm no permanent magnets on a real motor"]
     elif state["is_demo"]:
         conventional_status = "conditional"
-        conventional_reason = (
-            "The demo record states magnets are present, but demo values "
-            "cannot operationally prove presence. A real motor must be checked "
-            "before excluding a no-magnet route."
-        )
-        conventional_gaps = ["Resolve magnet presence on a real motor"]
+        if (
+            state["is_synthetic_showcase"]
+            and category == CATEGORY_NON_RARE_EARTH_MAGNET
+        ):
+            conventional_reason = (
+                "SYNTHETIC DEMO DATA (Non-REE Ferrite candidate): conventional "
+                "motor and non-rare-earth magnet recycling assessment is "
+                "appropriate after confirming condition and disassembly; no "
+                "rare-earth recovery applies."
+            )
+            conventional_gaps = [
+                "Verify non-rare-earth identity",
+                "Use a real non-demo passport",
+            ]
+        else:
+            conventional_reason = (
+                "The demo record states magnets are present, but demo values "
+                "cannot operationally prove presence. A real motor must be "
+                "checked before excluding a no-magnet route."
+            )
+            conventional_gaps = ["Resolve magnet presence on a real motor"]
     elif state["composition_open"] and presence is True:
         conventional_status = "not_applicable"
         conventional_reason = (
@@ -1726,7 +1824,7 @@ def _next_action(
     )
     if not state["is_demo"] and confirmed:
         action_id = "PROCEED_WITH_CONFIRMED_ROUTE"
-    elif state["is_demo"]:
+    elif state["is_demo"] and not state["is_synthetic_showcase"]:
         action_id = "CONFIRM_NON_DEMO_RECORD"
     elif state["power_status"] in {"inconsistent", "unavailable"}:
         action_id = "CORRECT_SPECIFICATIONS"
@@ -1779,14 +1877,24 @@ def _next_action(
 def _build_scenario(
     passport: dict[str, Any], decision_result: dict[str, Any], is_demo: bool
 ) -> dict[str, Any]:
+    is_showcase = is_demo and passport.get("synthetic_showcase") is True
     warning = _string_or_none(decision_result.get("demo_data_warning"))
-    if is_demo and not _has_text(warning):
-        warning = _DEMO_WARNING
-    if not is_demo:
+    if is_showcase:
+        label = "SYNTHETIC DEMO DATA — Illustrative scenario"
+        warning = (
+            "SYNTHETIC DEMO DATA — illustrative demonstration values only; "
+            "composition is UNVERIFIED and never laboratory verified."
+        )
+    elif is_demo:
+        label = "Illustrative demo record"
+        if not _has_text(warning):
+            warning = _DEMO_WARNING
+    else:
+        label = "Operational assessment"
         warning = None
     return {
         "kind": "demo" if is_demo else "operational",
-        "label": "Illustrative demo record" if is_demo else "Operational assessment",
+        "label": label,
         "is_demo": is_demo,
         "data_source": _string_or_none(passport.get("data_source")),
         "passport_status": _string_or_none(passport.get("passport_status")),

@@ -62,6 +62,8 @@ export function InlineOcrReviewPanel({
   reviewDraft,
   onFieldAction,
   onCompleteReview,
+  onStartManualEntry,
+  onMarkRemainingUnknown,
 }) {
   const [editingKey, setEditingKey] = useState(null);
   const [editInputs, setEditInputs] = useState({});
@@ -98,18 +100,54 @@ export function InlineOcrReviewPanel({
             variant="unavailable"
             title="OCR Extraction Service Unavailable"
             message={ocrState.error || 'The nameplate service could not be reached.'}
+            action={
+              onStartManualEntry && (
+                <button
+                  type="button"
+                  data-testid="start-manual-ocr-btn"
+                  onClick={onStartManualEntry}
+                  className="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-500"
+                >
+                  Enter Nameplate Fields Manually
+                </button>
+              )
+            }
           />
         ) : ocrState?.status === 'error' ? (
           <StateBanner
             variant="error"
             title="Nameplate OCR Extraction Failed"
             message={ocrState.error || 'Nameplate text could not be extracted from this image.'}
+            action={
+              onStartManualEntry && (
+                <button
+                  type="button"
+                  data-testid="start-manual-ocr-btn"
+                  onClick={onStartManualEntry}
+                  className="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-500"
+                >
+                  Enter Nameplate Fields Manually
+                </button>
+              )
+            }
           />
         ) : (
           <StateBanner
             variant="empty"
             title="No Nameplate OCR Extraction Yet"
-            message="Upload or capture a nameplate photograph in Identify Motor and click Extract Nameplate (OCR) or Identify Motor. Extracted fields and review controls will appear here."
+            message="Upload or capture a nameplate photograph and extract OCR, or start manual entry if no readable nameplate photo is available."
+            action={
+              onStartManualEntry && (
+                <button
+                  type="button"
+                  data-testid="start-manual-ocr-btn"
+                  onClick={onStartManualEntry}
+                  className="rounded-lg border border-orange-500/50 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-200 hover:bg-orange-600 hover:text-white"
+                >
+                  Enter Nameplate Fields Manually
+                </button>
+              )
+            }
           />
         )}
       </section>
@@ -120,6 +158,13 @@ export function InlineOcrReviewPanel({
     (def) => reviewDraft.fields[def.key]?.review_action !== 'pending',
   ).length;
   const allReviewed = reviewedCount === ALL_OCR_FIELDS.length;
+
+  const extractionSummary = normalizedOcr?.rawResponse?.extraction_summary || null;
+  const unknownLabels = Array.isArray(extractionSummary?.unknown_fields)
+    ? extractionSummary.unknown_fields.map(
+        (key) => ALL_OCR_FIELDS.find((def) => def.key === key)?.label || String(key).replace(/_/g, ' '),
+      )
+    : [];
 
   const openEditor = (fieldDef, draftEntry) => {
     setEditingKey(fieldDef.key);
@@ -179,16 +224,45 @@ export function InlineOcrReviewPanel({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onCompleteReview}
-          disabled={!allReviewed}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
-        >
-          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Complete Local Review</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!allReviewed && onMarkRemainingUnknown && (
+            <button
+              type="button"
+              data-testid="mark-remaining-unknown-btn"
+              onClick={onMarkRemainingUnknown}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-amber-500/60 hover:text-white"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              <span>Keep Remaining Unknown</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCompleteReview}
+            disabled={!allReviewed}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Complete Local Review</span>
+          </button>
+        </div>
       </div>
+
+      {extractionSummary && (
+        <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] leading-relaxed text-slate-300">
+          <span className="font-semibold text-white">Extraction result:</span>{' '}
+          {extractionSummary.fields_extracted ?? 0} of{' '}
+          {extractionSummary.fields_requested ?? ALL_OCR_FIELDS.length} fields had a reading.
+          {unknownLabels.length > 0 ? (
+            <span className="text-amber-200">
+              {' '}
+              Could not reliably read: {unknownLabels.join(', ')}. These stay UNKNOWN unless you enter a value.
+            </span>
+          ) : (
+            <span className="text-slate-400"> All requested fields produced a reading; review is still required.</span>
+          )}
+        </div>
+      )}
 
       {/* Completion Status Banner */}
       {reviewDraft.review_completed && (

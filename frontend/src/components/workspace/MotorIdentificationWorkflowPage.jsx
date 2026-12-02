@@ -31,9 +31,13 @@ export function MotorIdentificationWorkflowPage({
   activePassport,
   activeScreening,
   activeDecision,
+  activeRecommendations,
+  recommendationState,
   normalizedOcr,
   ocrReviewDraft,
   passportDraft,
+  onStartManualOcrEntry,
+  onMarkRemainingOcrUnknown,
   onConfirmOperatorReview,
   onApplyReviewToPassportDraft,
   onSelectMotorFile,
@@ -51,6 +55,7 @@ export function MotorIdentificationWorkflowPage({
   onCompleteOcrReview,
   onOpenScreening,
   onOpenDecision,
+  onOpenPassport,
 }) {
   const isIdentifying = motorIdState.status === 'loading' || ocrState.status === 'loading';
   const hasMotorInput = Boolean(motorFile) && !motorFileError;
@@ -223,6 +228,18 @@ export function MotorIdentificationWorkflowPage({
           </p>
 
           <div className="mt-3 flex flex-wrap gap-2">
+            {!ocrReviewDraft && onStartManualOcrEntry && (
+              <button
+                type="button"
+                onClick={onStartManualOcrEntry}
+                disabled={isIdentifying}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-orange-500/45 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-200 transition-colors hover:bg-orange-600 hover:text-white disabled:opacity-50"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Enter Manually</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onCompleteOcrReview}
@@ -243,12 +260,39 @@ export function MotorIdentificationWorkflowPage({
               <span>Clear</span>
             </button>
           </div>
+
+          {ocrReviewDraft?.review_completed && (
+            <div className="mt-2.5 flex flex-wrap gap-2 border-t border-slate-800 pt-2.5">
+              {!ocrReviewDraft.operator_confirmed && onConfirmOperatorReview && (
+                <button
+                  type="button"
+                  onClick={onConfirmOperatorReview}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-500"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Confirm Reviewed Values</span>
+                </button>
+              )}
+              {ocrReviewDraft.operator_confirmed && onApplyReviewToPassportDraft && (
+                <button
+                  type="button"
+                  onClick={onApplyReviewToPassportDraft}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Apply &amp; Assess Draft</span>
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         <ScreeningPage
           screening={activeScreening}
           passport={activePassport}
           decision={activeDecision}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={onOpenScreening ? () => onOpenScreening() : undefined}
           embedded
@@ -275,6 +319,7 @@ export function MotorIdentificationWorkflowPage({
             onResetAll={onResetIdentification}
             onConfirmOperatorReview={onConfirmOperatorReview}
             onApplyReviewToPassportDraft={onApplyReviewToPassportDraft}
+            onOpenPassport={onOpenPassport}
           />
         </section>
 
@@ -284,12 +329,16 @@ export function MotorIdentificationWorkflowPage({
           reviewDraft={ocrReviewDraft}
           onFieldAction={onOcrReviewFieldAction}
           onCompleteReview={onCompleteOcrReview}
+          onStartManualEntry={onStartManualOcrEntry}
+          onMarkRemainingUnknown={onMarkRemainingOcrUnknown}
         />
 
         <DecisionPage
           decision={activeDecision}
           passport={activePassport}
           screening={activeScreening}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={onOpenDecision ? () => onOpenDecision() : undefined}
           embedded

@@ -60,9 +60,16 @@ export function resolveRecordStatus(context = {}) {
   if (
     isSampleRecord({ passport, normalized, recommendations, screening, decision, motorIdState, ocrState })
   ) {
+    const isSyntheticShowcase = Boolean(
+      passport?.synthetic_showcase ||
+        recommendations?.scenario?.isSyntheticShowcase ||
+        String(passport?.demo_scenario || '').startsWith('synthetic_showcase_'),
+    );
     return {
-      label: RECORD_STATUS.SAMPLE,
-      detail: 'Sample values only. The recorded provenance is unverified.',
+      label: isSyntheticShowcase ? 'SYNTHETIC DEMO DATA' : RECORD_STATUS.SAMPLE,
+      detail: isSyntheticShowcase
+        ? 'Illustrative demonstration scenario only. Composition is unverified and never laboratory verified.'
+        : 'Sample values only. The recorded provenance is unverified.',
       tone: 'sample',
       toneClass: TONES.sample,
       provenance: PROVENANCE.UNVERIFIED,

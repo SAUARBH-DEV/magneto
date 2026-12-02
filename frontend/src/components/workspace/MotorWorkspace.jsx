@@ -1,4 +1,4 @@
-import { ArrowRight, Calculator, Camera, QrCode } from 'lucide-react';
+import { ArrowRight, Calculator, Camera, FlaskConical, QrCode } from 'lucide-react';
 import { STAGE_LABELS, SUPPORTING_CHECK_LABEL } from '../../constants/stages';
 import { computePowerToMassRatio, validatePowerMassInputs } from '../../utils/powerToMass';
 import { MotorIdentificationWorkflowPage } from './MotorIdentificationWorkflowPage';
@@ -50,6 +50,8 @@ export function MotorWorkspace(props) {
     ocrState,
     powerInput,
     massInput,
+    demoScenariosState,
+    onLoadDemoScenario,
   } = props;
 
   const currentTab = WORKFLOW_TABS.find((t) => t.id === activeWorkflow) || WORKFLOW_TABS[0];
@@ -157,6 +159,40 @@ export function MotorWorkspace(props) {
             );
           })}
         </nav>
+
+        {demoScenariosState?.scenarios?.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-orange-200 uppercase">
+                <FlaskConical className="h-3 w-3" aria-hidden="true" />
+                SYNTHETIC DEMO DATA
+              </span>
+              <span className="text-[11px] text-slate-400">
+                Quick-load illustrative scenario:
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {demoScenariosState.scenarios.map((scenario) => {
+                const isLoaded = activePassport?.motor_id === scenario.scenario_id;
+                return (
+                  <button
+                    key={scenario.scenario_id}
+                    type="button"
+                    data-testid={`workspace-demo-${scenario.scenario_id}`}
+                    onClick={() => onLoadDemoScenario?.(scenario)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      isLoaded
+                        ? 'border-orange-400 bg-orange-600 text-white'
+                        : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-orange-500/60 hover:text-white'
+                    }`}
+                  >
+                    {scenario.title}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Active Subpage View (strictly one separate two-column workflow active at a time) */}

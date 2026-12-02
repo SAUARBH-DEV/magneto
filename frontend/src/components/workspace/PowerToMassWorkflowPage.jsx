@@ -36,6 +36,8 @@ export function PowerToMassWorkflowPage({
   activePassport,
   activeScreening,
   activeDecision,
+  activeRecommendations,
+  recommendationState,
   qrState,
   onChangePower,
   onChangeMass,
@@ -61,6 +63,7 @@ export function PowerToMassWorkflowPage({
 
   const isLoading = assessState.status === 'loading';
   const showInlineFieldError = hasAnyInput && !parsedCheck.valid;
+  const stagePassport = assessState?.data?.passport || activePassport;
 
   return (
     <div data-testid="workflow-page-power-to-mass" className={WORKSPACE_TWO_COL_GRID}>
@@ -69,7 +72,7 @@ export function PowerToMassWorkflowPage({
         <PhysicalScreeningCard
           coggingObservation={coggingObservation}
           onCoggingChange={onCoggingChange}
-          passport={activePassport}
+          passport={stagePassport}
           screening={assessState?.data?.screening || activeScreening}
           decision={assessState?.data?.decision || activeDecision}
         />
@@ -180,7 +183,7 @@ export function PowerToMassWorkflowPage({
             <button
               type="button"
               onClick={onAssessMotor}
-              disabled={isLoading || !hasAnyInput}
+              disabled={isLoading || (!hasAnyInput && coggingObservation === 'not_supplied')}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
             >
               {isLoading ? (
@@ -205,8 +208,10 @@ export function PowerToMassWorkflowPage({
 
         <ScreeningPage
           screening={assessState?.data?.screening || activeScreening}
-          passport={activePassport}
+          passport={stagePassport}
           decision={assessState?.data?.decision || activeDecision}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={onOpenScreening ? () => onOpenScreening() : undefined}
           embedded
@@ -220,14 +225,18 @@ export function PowerToMassWorkflowPage({
           liveRatioWPerKg={liveRatioWPerKg}
           parsedCheck={parsedCheck}
           hasAnyInput={hasAnyInput}
+          passport={stagePassport}
+          coggingObservation={coggingObservation}
           onRetry={onAssessMotor}
-          showScreeningAndDecision={false}
+          showScreeningAndDecision
         />
 
         <DecisionPage
           decision={assessState?.data?.decision || activeDecision}
-          passport={activePassport}
+          passport={stagePassport}
           screening={assessState?.data?.screening || activeScreening}
+          recommendations={activeRecommendations}
+          recommendationState={recommendationState}
           qrState={qrState}
           onNavigate={onOpenDecision ? () => onOpenDecision() : undefined}
           embedded
